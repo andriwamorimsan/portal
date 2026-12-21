@@ -3,6 +3,7 @@ import SiteHeader from "./components/site-header";
 import JogosSection from "./components/jogos";
 import LetterboxdSection from "./components/letterboxd";
 import SpotifySection from "./components/spotify";
+import { Suspense } from "react";
 
 export default function Home() {
   return (
@@ -23,7 +24,9 @@ export default function Home() {
 
         <LetterboxdSection />
         <SpotifySection />
-        <JogosSection />
+        <Suspense fallback={<section className="content-section" id="jogos"><p>carregando jogos...</p></section>}>
+          <JogosSection />
+        </Suspense>
 
         <a
           className="back-to-top-button"

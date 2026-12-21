@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Special_Elite } from "next/font/google";
 import MusicPlayer from "./components/music-player";
+import VisitTracker from "./components/visit-tracker";
 import "./globals.css";
 
 const specialElite = Special_Elite({
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <MusicPlayer />
+        <VisitTracker />
       </body>
     </html>
   );

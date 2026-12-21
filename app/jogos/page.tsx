@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import JogosSection from "../components/jogos";
 
 export default function Jogos() {
@@ -7,7 +8,9 @@ export default function Jogos() {
       <Link className="back-link" href="/">
         ← voltar para a vitrine
       </Link>
-      <JogosSection />
+      <Suspense fallback={<p>carregando jogos...</p>}>
+        <JogosSection />
+      </Suspense>
     </main>
   );
 }
