@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Chakra_Petch } from "next/font/google";
+import { Special_Elite } from "next/font/google";
 import MusicPlayer from "./components/music-player";
 import "./globals.css";
 
-const chakraPetch = Chakra_Petch({
-  variable: "--font-chakra-petch",
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
+const specialElite = Special_Elite({
+  variable: "--font-special-elite",
+  weight: "400",
   subsets: ["latin"],
   display: "swap",
 });
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={chakraPetch.variable}>
+    <html lang="pt-BR" className={specialElite.variable}>
       <body>
         {children}
         <MusicPlayer />
