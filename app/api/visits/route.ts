@@ -1,12 +1,20 @@
 import { cookies } from "next/headers";
+import { createHmac } from "node:crypto";
+import { headers } from "next/headers";
 import { ensureVisitorTable } from "@/app/lib/visitor-db";
 
 export async function POST() {
   try {
     const cookieStore = await cookies();
-    let visitorId = cookieStore.get("ponte_visitor")?.value;
-    if (!visitorId || !/^[0-9a-f-]{36}$/i.test(visitorId)) {
-      visitorId = crypto.randomUUID();
+    const requestHeaders = await headers();
+    const ip = requestHeaders.get("x-real-ip")?.trim();
+    const hashSecret = process.env.VISITOR_IP_HASH_SECRET;
+    if (!hashSecret) throw new Error("VISITOR_IP_HASH_SECRET não configurada");
+    const visitorId = ip
+      ? createHmac("sha256", hashSecret).update(ip).digest("hex")
+      : cookieStore.get("ponte_visitor")?.value ?? crypto.randomUUID();
+
+    if (!ip && !cookieStore.has("ponte_visitor")) {
       cookieStore.set("ponte_visitor", visitorId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -17,7 +25,9 @@ export async function POST() {
     }
 
     const sql = await ensureVisitorTable();
-    await sql`INSERT INTO site_visits (visitor_id) VALUES (${visitorId})`;
+    await sql`INSERT INTO site_visits (visitor_id, visit_date)
+      VALUES (${visitorId}, (NOW() AT TIME ZONE 'America/Manaus')::date)
+      ON CONFLICT (visitor_id, visit_date) DO NOTHING`;
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });

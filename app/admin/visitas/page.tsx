@@ -46,7 +46,7 @@ export default function VisitsAdminPage() {
       {error && <p role="alert" className="visits-admin__error">{error}</p>}
       {summary && (
         <>
-          <p className="visits-admin__summary">{summary.total} acessos · {summary.visitors} navegadores</p>
+          <p className="visits-admin__summary">{summary.total} visitas únicas por dia · {summary.visitors} endereços distintos</p>
           <ol className="visits-admin__list">
             {visits.map((visit, index) => (
               <li key={`${visit.visitorId}-${visit.visitedAt}-${index}`}>
