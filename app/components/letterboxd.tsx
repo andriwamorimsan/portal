@@ -63,7 +63,7 @@ export default async function LetterboxdSection() {
       <div className="section-heading">
         <span className="section-kicker">01 / filmes</span>
         <h2>meu letterboxd</h2>
-        <p>Filmes que assisti recentemente, direto do meu diário.</p>
+        <p>Filmes que assisti recentemente.</p>
       </div>
 
       <div className="content-panel content-panel--letterboxd" aria-label="Atividades recentes no Letterboxd">

@@ -64,6 +64,7 @@ export default async function JogosSection() {
           <a href="https://steamcommunity.com/profiles/76561198973571364/" target="_blank" rel="noreferrer">ver perfil Steam ↗</a>
         </div>
       )}
+
     </section>
   );
 }

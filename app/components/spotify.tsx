@@ -11,7 +11,7 @@ export default function SpotifySection() {
       <div className="section-heading">
         <span className="section-kicker">02 / som</span>
         <h2>minhas playlists</h2>
-        <p>Uma trilha sonora para cada fase da visita.</p>
+        <p>Trilhas sononras.</p>
       </div>
 
       <div className="spotify-playlists" aria-label="Playlists públicas do Spotify">
