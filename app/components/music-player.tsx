@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const musicSource = "/musics/Death%20Stranding%202%20-%20One%20Last%20Fight%20OST.mp3";
+const musicSource = "/musics/Inazuma11%20OST%201%20-%20Theme%20of%20the%20Imperial%20academy.mp3";
 
 export default function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -87,8 +87,8 @@ export default function MusicPlayer() {
         </button>
 
         <div className="music-player__details">
-          <strong>One Last Fight</strong>
-          <span>Death Stranding 2 OST</span>
+          <strong>Theme of the Imperial Academy</strong>
+          <span>Inazuma Eleven OST 1</span>
         </div>
 
         <label className="music-player__volume" title="Volume">
