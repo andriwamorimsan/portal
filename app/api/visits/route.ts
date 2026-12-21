@@ -29,7 +29,8 @@ export async function POST() {
       VALUES (${visitorId}, (NOW() AT TIME ZONE 'America/Manaus')::date)
       ON CONFLICT (visitor_id, visit_date) DO NOTHING`;
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("Falha ao registrar visita:", error);
     return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
@@ -45,7 +46,8 @@ export async function GET(request: Request) {
     const [summary] = await sql`SELECT COUNT(*)::int AS total, COUNT(DISTINCT visitor_id)::int AS visitors FROM site_visits`;
     const recent = await sql`SELECT visitor_id AS "visitorId", visited_at AS "visitedAt" FROM site_visits ORDER BY visited_at DESC LIMIT 200`;
     return Response.json({ summary, visits: recent }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("Falha ao consultar visitas:", error);
     return Response.json({ error: "Não foi possível consultar as visitas" }, { status: 503 });
   }
 }
