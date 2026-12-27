@@ -54,7 +54,10 @@ async function getOwnedGames(): Promise<SteamGame[]> {
 
     const data = await response.json();
     return (data.response?.games ?? [])
-      .filter((game: SteamGame) => !hiddenGameNames.has(normalizeGameName(game.name)))
+      .filter((game: SteamGame) => {
+        const normalizedName = normalizeGameName(game.name);
+        return !hiddenGameNames.has(normalizedName) && !normalizedName.includes("booty farm");
+      })
       .sort((a: SteamGame, b: SteamGame) =>
         (b.playtime_forever ?? 0) - (a.playtime_forever ?? 0) ||
         (b.playtime_2weeks ?? 0) - (a.playtime_2weeks ?? 0)
