@@ -523,6 +523,169 @@ a:focus-visible {
   background: #121212;
 }
 
+.spotify-connect-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.2rem;
+  background: rgb(4 25 15 / 70%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 0.85rem;
+  color: white;
+}
+
+.spotify-connect-panel p,
+.spotify-api-message {
+  margin: 0;
+  color: white;
+  line-height: 1.5;
+}
+
+.spotify-api-message {
+  margin-bottom: 1rem;
+}
+
+.spotify-dynamic-library {
+  display: grid;
+  gap: 1rem;
+}
+
+.spotify-playlist-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.spotify-playlist-toolbar p {
+  margin: 0;
+  color: rgb(255 255 255 / 82%);
+  font-size: 0.8rem;
+}
+
+.spotify-refresh-button {
+  padding: 0.55rem 0.85rem;
+  background: rgb(28 132 47 / 78%);
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 0.55rem;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.spotify-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.spotify-refresh-button:focus-visible,
+.spotify-carousel-arrow:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+
+.spotify-playlist-carousel {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.spotify-carousel-arrow {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  background: rgb(28 132 47 / 78%);
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.spotify-playlist-list {
+  display: flex;
+  min-width: 0;
+  gap: 0.7rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0.35rem 0.5rem 0.15rem;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.spotify-playlist-choice {
+  display: flex;
+  min-width: min(16rem, 78vw);
+  flex: 0 0 min(16rem, 78vw);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  background: rgb(4 25 15 / 68%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 0.75rem;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: start;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.spotify-playlist-choice:hover {
+  background: rgb(12 57 30 / 82%);
+  transform: translateY(-2px);
+}
+
+.spotify-playlist-choice--active {
+  background: rgb(12 57 30 / 82%);
+  border-color: var(--green-soft);
+}
+
+.spotify-playlist-choice:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+
+.spotify-playlist-cover {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 3.5rem;
+  background-color: rgb(255 255 255 / 8%);
+  background-image: linear-gradient(135deg, rgb(28 132 47 / 65%), rgb(13 59 91 / 70%));
+  background-position: center;
+  background-size: cover;
+  border-radius: 0.45rem;
+}
+
+.spotify-playlist-choice__details {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.spotify-playlist-choice__details strong {
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-playlist-choice__details small {
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.75rem;
+}
+
 .spotify-profile-link {
   display: inline-block;
   margin-top: 1.25rem;
@@ -1140,6 +1303,19 @@ a:focus-visible {
   .spotify-playlists {
     grid-template-columns: 1fr;
     gap: 0.85rem;
+  }
+
+  .spotify-connect-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .spotify-playlist-list {
+    max-height: none;
+  }
+
+  .spotify-playlist-toolbar {
+    align-items: flex-start;
   }
 
   .spotify-playlist-embed {
