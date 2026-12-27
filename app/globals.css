@@ -831,6 +831,43 @@ a:focus-visible {
   gap: 0.35rem;
 }
 
+.steam-games-load-more-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  margin-top: 1.5rem;
+}
+
+.steam-games-load-more {
+  min-height: 2.8rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--green-bright);
+  border-radius: 0.35rem;
+  background: var(--green-bright);
+  color: #07180e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.steam-games-load-more:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.steam-games-load-more:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.steam-games-load-more-error {
+  margin: 0;
+  color: rgb(255 255 255 / 75%);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .steam-games-empty {
   padding: 1.5rem;
   background: rgb(3 53 26 / 82%);
