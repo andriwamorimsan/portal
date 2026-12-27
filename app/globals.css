@@ -23,6 +23,10 @@ html {
 }
 
 body {
+  --sb-track-color: #9df2c8;
+  --sb-thumb-color: #2a1a8a;
+  --sb-size: 14px;
+
   min-width: 320px;
   margin: 0;
   background-color: var(--green-deep);
@@ -33,6 +37,26 @@ body {
   background-attachment: fixed;
   color: white;
   font-family: var(--font-sans);
+}
+
+body::-webkit-scrollbar {
+  width: var(--sb-size);
+}
+
+body::-webkit-scrollbar-track {
+  background: var(--sb-track-color);
+  border-radius: 3px;
+}
+
+body::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb-color);
+  border-radius: 3px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  body {
+    scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
+  }
 }
 
 a {
