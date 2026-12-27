@@ -644,7 +644,22 @@ a:focus-visible {
   padding: 0.15rem 0.35rem 0.5rem 0.15rem;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+  scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
+  scrollbar-width: auto;
+}
+
+.spotify-playlist-list::-webkit-scrollbar {
+  height: var(--sb-size);
+}
+
+.spotify-playlist-list::-webkit-scrollbar-track {
+  background: var(--sb-track-color);
+  border-radius: 3px;
+}
+
+.spotify-playlist-list::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb-color);
+  border-radius: 3px;
 }
 
 .spotify-playlist-choice {
