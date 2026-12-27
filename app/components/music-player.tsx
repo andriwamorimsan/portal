@@ -7,7 +7,7 @@ const musicSource = "/musics/Inazuma11%20OST%201%20-%20Theme%20of%20the%20Imperi
 export default function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.8);
+  const [volume, setVolume] = useState(0.2);
 
   useEffect(() => {
     const player = audioRef.current;
@@ -48,7 +48,6 @@ export default function MusicPlayer() {
     <aside className="music-player" aria-label="Player de música">
       <audio
         ref={audioRef}
-        autoPlay
         preload="metadata"
         src={musicSource}
         onPlay={() => setIsPlaying(true)}
