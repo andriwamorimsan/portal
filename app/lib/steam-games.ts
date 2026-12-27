@@ -17,6 +17,24 @@ export type SteamGameWithAchievements = SteamGame & {
 
 export const STEAM_GAMES_PAGE_SIZE = 12;
 
+const hiddenGameNames = new Set([
+  "Action Taimanin",
+  "Booty Farm [18+]",
+  "League of Maidens®",
+  "Prince of Suburbia - Part 1",
+  "SEX Apocalypse 3D",
+].map(normalizeGameName));
+
+function normalizeGameName(name: string) {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[®™]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+}
+
 async function getOwnedGames(): Promise<SteamGame[]> {
   const apiKey = process.env.STEAM_WEB_API_KEY;
   if (!apiKey) return [];
@@ -35,10 +53,12 @@ async function getOwnedGames(): Promise<SteamGame[]> {
     if (!response.ok) return [];
 
     const data = await response.json();
-    return (data.response?.games ?? []).sort((a: SteamGame, b: SteamGame) =>
-      (b.playtime_forever ?? 0) - (a.playtime_forever ?? 0) ||
-      (b.playtime_2weeks ?? 0) - (a.playtime_2weeks ?? 0)
-    );
+    return (data.response?.games ?? [])
+      .filter((game: SteamGame) => !hiddenGameNames.has(normalizeGameName(game.name)))
+      .sort((a: SteamGame, b: SteamGame) =>
+        (b.playtime_forever ?? 0) - (a.playtime_forever ?? 0) ||
+        (b.playtime_2weeks ?? 0) - (a.playtime_2weeks ?? 0)
+      );
   } catch {
     return [];
   }
