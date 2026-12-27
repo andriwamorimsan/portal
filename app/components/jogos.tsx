@@ -1,4 +1,4 @@
-type RecentGame = {
+type SteamGame = {
   appid: number;
   name: string;
   playtime_2weeks?: number;
@@ -6,7 +6,16 @@ type RecentGame = {
   img_icon_url?: string;
 };
 
-async function getRecentGames(): Promise<RecentGame[]> {
+type GameAchievements = {
+  unlocked: number;
+  total: number;
+};
+
+type SteamGameWithAchievements = SteamGame & {
+  achievements: GameAchievements | null;
+};
+
+async function getOwnedGames(): Promise<SteamGame[]> {
   const apiKey = process.env.STEAM_WEB_API_KEY;
   if (!apiKey) return [];
 
@@ -24,9 +33,9 @@ async function getRecentGames(): Promise<RecentGame[]> {
     if (!response.ok) return [];
     const data = await response.json();
     return (data.response?.games ?? [])
-      .sort((a: RecentGame, b: RecentGame) =>
-        (b.playtime_2weeks ?? 0) - (a.playtime_2weeks ?? 0) ||
-        (b.playtime_forever ?? 0) - (a.playtime_forever ?? 0)
+      .sort((a: SteamGame, b: SteamGame) =>
+        (b.playtime_forever ?? 0) - (a.playtime_forever ?? 0) ||
+        (b.playtime_2weeks ?? 0) - (a.playtime_2weeks ?? 0)
       )
       .slice(0, 12);
   } catch {
@@ -34,8 +43,59 @@ async function getRecentGames(): Promise<RecentGame[]> {
   }
 }
 
+async function getGameAchievements(appid: number): Promise<GameAchievements | null> {
+  const apiKey = process.env.STEAM_WEB_API_KEY;
+  if (!apiKey) return null;
+
+  const commonParams = {
+    key: apiKey,
+    appid: String(appid),
+  };
+  const schemaParams = new URLSearchParams(commonParams);
+  const playerParams = new URLSearchParams({
+    ...commonParams,
+    steamid: "76561198973571364",
+    l: "portuguese",
+  });
+
+  try {
+    const [schemaResponse, playerResponse] = await Promise.all([
+      fetch(`https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?${schemaParams}`, {
+        next: { revalidate: 3600 },
+      }),
+      fetch(`https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/?${playerParams}`, {
+        next: { revalidate: 3600 },
+      }),
+    ]);
+
+    if (!schemaResponse.ok || !playerResponse.ok) return null;
+
+    const [schemaData, playerData] = await Promise.all([
+      schemaResponse.json(),
+      playerResponse.json(),
+    ]);
+    const allAchievements = schemaData.game?.availableGameStats?.achievements;
+    const playerAchievements = playerData.playerstats?.achievements;
+
+    if (!Array.isArray(allAchievements) || !Array.isArray(playerAchievements)) return null;
+
+    return {
+      unlocked: playerAchievements.filter((achievement: { achieved?: number }) => achievement.achieved === 1).length,
+      total: allAchievements.length,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default async function JogosSection() {
-  const games = await getRecentGames();
+  const ownedGames = await getOwnedGames();
+  const games: SteamGameWithAchievements[] = await Promise.all(
+    ownedGames.map(async (game) => ({
+      ...game,
+      achievements: await getGameAchievements(game.appid),
+    }))
+  );
   const hasApiKey = Boolean(process.env.STEAM_WEB_API_KEY);
 
   return (
@@ -53,7 +113,15 @@ export default async function JogosSection() {
               <img src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`} alt={`Capa de ${game.name}`} loading="lazy" />
               <span className="steam-game-card__info">
                 <strong>{game.name}</strong>
-                <span>{game.playtime_2weeks ? `${(game.playtime_2weeks / 60).toFixed(1)} h nas últimas duas semanas` : `${((game.playtime_forever ?? 0) / 60).toFixed(1)} h no total`}</span>
+                <span className="steam-game-card__stats">
+                  <span>{((game.playtime_forever ?? 0) / 60).toFixed(1)} h no total</span>
+                  {(game.playtime_2weeks ?? 0) > 0 && (
+                    <span>{((game.playtime_2weeks ?? 0) / 60).toFixed(1)} h nas últimas 2 semanas</span>
+                  )}
+                  {game.achievements && game.achievements.total > 0 && (
+                    <span>{game.achievements.unlocked}/{game.achievements.total} conquistas</span>
+                  )}
+                </span>
               </span>
             </a>
           ))}

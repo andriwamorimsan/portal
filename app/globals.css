@@ -826,6 +826,11 @@ a:focus-visible {
   font-size: 0.75rem;
 }
 
+.steam-game-card__stats {
+  display: grid;
+  gap: 0.35rem;
+}
+
 .steam-games-empty {
   padding: 1.5rem;
   background: rgb(3 53 26 / 82%);
