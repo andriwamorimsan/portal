@@ -31,7 +31,20 @@ const openapi = {
         responses: {
           "200": {
             description: "Resumo e até 200 visitas recentes.",
-            content: { "application/json": { schema: { type: "object", properties: { summary: { type: "object" }, visits: { type: "array", items: { type: "object" } } } } },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    summary: { type: "object" },
+                    visits: {
+                      type: "array",
+                      items: { type: "object" },
+                    },
+                  },
+                },
+              },
+            },
           },
           "401": { description: "Cabeçalho de administrador ausente ou inválido." },
           "503": { description: "Falha ao consultar visitas." },

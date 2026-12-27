@@ -41,7 +41,6 @@ function ClownRat({
   const { scene, animations } = useGLTF("/models/kirby_64__the_crystal_shards_-_kirby.glb");
   const { actions } = useAnimations(animations, modelRef);
   const [hovered, setHovered] = useState(false);
-  const jumpProgress = useRef<number | null>(null);
   useCursor(hovered);
 
   useFrame((_, delta) => {
@@ -50,17 +49,6 @@ function ClownRat({
     const easing = Math.min(delta * 5, 1);
     modelRef.current.rotation.y += (cursorPosition.current.x * 0.32 - modelRef.current.rotation.y) * easing;
     modelRef.current.rotation.x += (cursorPosition.current.y * 0.18 - modelRef.current.rotation.x) * easing;
-
-    if (jumpProgress.current !== null) {
-      jumpProgress.current += delta;
-      const progress = Math.min(jumpProgress.current / 0.24, 1);
-      modelRef.current.position.y = Math.sin(progress * Math.PI) * 0.025;
-
-      if (progress === 1) {
-        modelRef.current.position.y = 0;
-        jumpProgress.current = null;
-      }
-    }
   });
 
   useEffect(() => {
@@ -77,7 +65,7 @@ function ClownRat({
       ref={modelRef}
       onClick={(event) => {
         event.stopPropagation();
-        if (onSelectPhrase()) jumpProgress.current = 0;
+        onSelectPhrase();
       }}
       onPointerOver={(event) => {
         event.stopPropagation();
