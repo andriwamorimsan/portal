@@ -3,6 +3,7 @@ import SiteHeader from "./components/site-header";
 import JogosSection from "./components/jogos";
 import LetterboxdSection from "./components/letterboxd";
 import SpotifySection from "./components/spotify";
+import CharacterShowcase from "./components/character-showcase";
 import { Suspense } from "react";
 
 export default function Home() {
@@ -14,12 +15,13 @@ export default function Home() {
         <section className="hero-section" aria-labelledby="hero-title">
           <div className="hero-copy">
             <div className="hero-title-row">
+              <p className="hero-handle">@amorim.if</p>
               <h1 id="hero-title">
                 minha vitrine
               </h1>
             </div>
-            <p className="hero-handle">@amorim.andriw</p>
           </div>
+          <CharacterShowcase />
         </section>
 
         <LetterboxdSection />
