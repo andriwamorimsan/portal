@@ -1351,6 +1351,12 @@ a:focus-visible {
 
   .spotify-playlist-list {
     max-height: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .spotify-playlist-list::-webkit-scrollbar {
+    display: none;
   }
 
   .spotify-playlist-toolbar {
