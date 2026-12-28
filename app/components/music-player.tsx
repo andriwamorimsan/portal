@@ -1,112 +1,170 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-const musicSource = "/musics/Inazuma11%20OST%201%20-%20Theme%20of%20the%20Imperial%20academy.mp3";
+const songs = [
+  "Can You Feel The Sunshine",
+  "Living In The City",
+  "Back In Time",
+  "Work It Out",
+  "Diamond In The Sky",
+  "Super Sonic Racing",
+  "Number One (Play in Credits)",
+  "Start Fanfare",
+  "End Fanfare",
+  "Options Screen",
+  "Can You Feel The Sunshine (Instrumental)",
+  "Living In The City (Instrumental)",
+  "Back In Time (Instrumental)",
+  "Work It Out (Instrumental)",
+  "Diamond In The Sky (Instrumental)",
+  "Super Sonic Racing (Instrumental)",
+  "Super Sonic Racing (Shortened Mix)",
+  "Race Result 1",
+  "Race Result 2 (With Chaos Emerald Gotten)",
+  "Race Result 3",
+].map((title, index) => ({
+  title,
+  src: `/audio/sonic-r/${String(index + 1).padStart(2, "0")}%20${encodeURIComponent(title)}.mp3`,
+}));
+
+function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds)) return "0:00";
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
 
 export default function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.2);
+  const playOnLoadRef = useRef(false);
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [volume, setVolume] = useState(0.35);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<"off" | "all" | "one">("all");
+  const [queueOpen, setQueueOpen] = useState(false);
+  const track = songs[current];
+  const cover = useMemo(() => "/audio/sonic-r/cover.jpg", []);
 
   useEffect(() => {
-    const player = audioRef.current;
-    if (!player) return;
-
-    player.volume = volume;
+    if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
   useEffect(() => {
     const player = audioRef.current;
     if (!player) return;
-
     const attemptAutoplay = () => {
-      if (!player.paused) {
-        setIsPlaying(true);
-        return;
-      }
-
-      void player
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {
-          // O navegador pode bloquear autoplay com áudio até uma interação.
-          setIsPlaying(false);
-        });
+      void player.play().catch(() => setPlaying(false));
     };
-
-    if (player.readyState >= 2) {
-      attemptAutoplay();
-    } else {
-      player.addEventListener("canplay", attemptAutoplay, { once: true });
-    }
-
+    if (player.readyState >= 2) attemptAutoplay();
+    else player.addEventListener("canplay", attemptAutoplay, { once: true });
     return () => player.removeEventListener("canplay", attemptAutoplay);
   }, []);
 
+  useEffect(() => {
+    if (playOnLoadRef.current) {
+      playOnLoadRef.current = false;
+      play();
+    }
+  }, [current]);
+
+  const play = () => {
+    void audioRef.current?.play().catch(() => setPlaying(false));
+  };
+
+  const next = () => {
+    playOnLoadRef.current = playing;
+    if (shuffle && songs.length > 1) {
+      let random = current;
+      while (random === current) random = Math.floor(Math.random() * songs.length);
+      setCurrent(random);
+    } else {
+      setCurrent((value) => (value + 1) % songs.length);
+    }
+    setTime(0);
+  };
+
+  const previous = () => {
+    const player = audioRef.current;
+    if (player && player.currentTime > 3) {
+      player.currentTime = 0;
+      return;
+    }
+    playOnLoadRef.current = playing;
+    setCurrent((value) => (value - 1 + songs.length) % songs.length);
+    setTime(0);
+  };
+
   return (
-    <aside className="music-player" aria-label="Player de música">
+    <aside className={`music-player${queueOpen ? " music-player--queue-open" : ""}`} aria-label="Player de música">
       <audio
         ref={audioRef}
+        key={track.src}
+        src={track.src}
         preload="metadata"
-        src={musicSource}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onEnded={() => {
+          if (repeat === "one") {
+            const player = audioRef.current;
+            if (player) { player.currentTime = 0; play(); }
+          } else if (repeat === "off" && current === songs.length - 1 && !shuffle) {
+            setPlaying(false);
+          } else {
+            next();
+          }
+        }}
       />
 
       <div className="music-player__topline">
-        <span className="music-player__eyebrow">trilha sonora</span>
-        <span className="music-player__status" aria-live="polite">
-          {isPlaying ? "tocando" : "pausado"}
-        </span>
+        <span className="music-player__eyebrow">SONIC R · ORIGINAL SOUNDTRACK</span>
+        <span className="music-player__status" aria-live="polite">{playing ? "tocando" : "pausado"}</span>
       </div>
 
       <div className="music-player__main">
-        <button
-          className="music-player__play"
-          type="button"
-          aria-label={isPlaying ? "Pausar música" : "Tocar música"}
-          onClick={() => {
-            const player = audioRef.current;
-
-            if (!player) return;
-
-            if (player.paused) {
-              void player
-                .play()
-                .then(() => setIsPlaying(true))
-                .catch(() => setIsPlaying(false));
-            } else {
-              player.pause();
-            }
-          }}
-        >
-          <span aria-hidden="true">{isPlaying ? "Ⅱ" : "▶"}</span>
-        </button>
-
+        <img className="music-player__cover" src={cover} alt="Capa da trilha sonora Sonic R" />
         <div className="music-player__details">
-          <strong>Theme of the Imperial Academy</strong>
-          <span>Inazuma Eleven OST 1</span>
+          <strong>{track.title}</strong>
+          <span>Sonic R OST · faixa {String(current + 1).padStart(2, "0")} de {songs.length}</span>
         </div>
-
+        <div className="music-player__controls">
+          <button type="button" aria-label="Faixa anterior" onClick={previous}>|◀</button>
+          <button className="music-player__play" type="button" aria-label={playing ? "Pausar música" : "Tocar música"} onClick={() => playing ? audioRef.current?.pause() : play()}>
+            {playing ? "Ⅱ" : "▶"}
+          </button>
+          <button type="button" aria-label="Próxima faixa" onClick={next}>▶|</button>
+        </div>
+        <button className={`music-player__mode${shuffle ? " is-active" : ""}`} type="button" aria-label={shuffle ? "Desativar aleatório" : "Ativar aleatório"} aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>⤨</button>
         <label className="music-player__volume" title="Volume">
-          <span aria-hidden="true">
-            {volume === 0 ? "🔇" : volume < 0.5 ? "🔉" : "🔊"}
-          </span>
-          <input
-            aria-label="Volume"
-            max="1"
-            min="0"
-            step="0.01"
-            type="range"
-            value={volume}
-            onChange={(event) => {
-              setVolume(Number(event.target.value));
-            }}
-          />
+          <span aria-hidden="true">{volume === 0 ? "◖" : "◖))"}</span>
+          <input aria-label="Volume" max="1" min="0" step="0.01" type="range" value={volume} onChange={(event) => setVolume(Number(event.target.value))} />
         </label>
+        <button className="music-player__mode" type="button" aria-label={`Repetição: ${repeat === "off" ? "desativada" : repeat === "all" ? "todas as faixas" : "faixa atual"}`} onClick={() => setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off")}>
+          {repeat === "one" ? "↻¹" : "↻"}
+        </button>
+        <button className="music-player__queue-toggle" type="button" aria-expanded={queueOpen} aria-label={queueOpen ? "Fechar lista de faixas" : "Abrir lista de faixas"} onClick={() => setQueueOpen(!queueOpen)}>☷</button>
       </div>
+
+      <div className="music-player__timeline">
+        <span>{formatTime(time)}</span>
+        <input aria-label="Posição da faixa" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(time, duration || 0)} onChange={(event) => {
+          const position = Number(event.target.value);
+          if (audioRef.current) audioRef.current.currentTime = position;
+          setTime(position);
+        }} />
+        <span>{formatTime(duration)}</span>
+      </div>
+
+      {queueOpen && <ol className="music-player__queue" aria-label="Lista de faixas">
+        {songs.map((song, index) => <li key={song.src}>
+          <button className={index === current ? "is-current" : ""} type="button" onClick={() => { playOnLoadRef.current = playing; setCurrent(index); setTime(0); }}>
+            <span>{String(index + 1).padStart(2, "0")}</span><span>{song.title}</span>{index === current && <span aria-label="Faixa atual">♪</span>}
+          </button>
+        </li>)}
+      </ol>}
     </aside>
   );
 }

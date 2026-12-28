@@ -92,12 +92,13 @@ function ClownRat({
 }
 
 export default function CharacterShowcase() {
-  const [phrase, setPhrase] = useState("Clique no modelo para ouvir um áudio.");
+  const [phrase, setPhrase] = useState<string | null>(null);
   const cursorPosition = useRef({ x: 0, y: 0 });
   const phraseIndex = useRef(-1);
   const audioIndex = useRef(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioLocked = useRef(false);
+  const phraseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectPhrase = useCallback(() => {
     if (audioLocked.current) return false;
@@ -106,6 +107,11 @@ export default function CharacterShowcase() {
     const nextPhrase = phrases[nextIndex];
     phraseIndex.current = nextIndex;
     setPhrase(nextPhrase);
+    if (phraseTimer.current) clearTimeout(phraseTimer.current);
+    phraseTimer.current = setTimeout(() => {
+      setPhrase(null);
+      phraseTimer.current = null;
+    }, 10_000);
 
     audioLocked.current = true;
     audioIndex.current = (audioIndex.current + 1) % audioPaths.length;
@@ -154,6 +160,7 @@ export default function CharacterShowcase() {
   useEffect(() => {
     return () => {
       audioRef.current?.pause();
+      if (phraseTimer.current) clearTimeout(phraseTimer.current);
     };
   }, []);
 
@@ -182,10 +189,8 @@ export default function CharacterShowcase() {
               </Bounds>
             </Suspense>
           </Canvas>
+          {phrase && <p className="character-message" aria-live="polite" aria-atomic="true">{phrase}</p>}
         </div>
-        <p className="character-message" aria-live="polite" aria-atomic="true">
-          {phrase}
-        </p>
         {/*<div className="character-stage__footer">CLIQUE OU TOQUE NO HAMSTER</div>*/}
       </div>
     </aside>

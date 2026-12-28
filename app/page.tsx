@@ -15,7 +15,7 @@ export default function Home() {
         <section className="hero-section" aria-labelledby="hero-title">
           <div className="hero-copy">
             <div className="hero-title-row">
-              <p className="hero-handle">@amorim.andriw</p>
+              <p className="hero-handle">@amorim.if</p>
               <h1 id="hero-title">
                 minha vitrine
               </h1>
