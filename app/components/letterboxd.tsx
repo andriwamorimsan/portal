@@ -35,7 +35,7 @@ async function getRecentEntries(): Promise<LetterboxdEntry[]> {
 
     const xml = await response.text();
     return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)]
-      .slice(0, 6)
+      .slice(0, 12)
       .map(([, item], index) => {
         const description = readTag(item, "description");
         const poster = description.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
@@ -49,7 +49,7 @@ async function getRecentEntries(): Promise<LetterboxdEntry[]> {
           review: cleanText(description),
         };
       })
-      .filter((entry) => entry.title && entry.link.startsWith("https://letterboxd.com/"));
+      .filter((entry) => entry.title && entry.review && entry.link.startsWith("https://letterboxd.com/"));
   } catch {
     return [];
   }
