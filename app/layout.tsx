@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Special_Elite } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import MusicPlayer from "./components/music-player";
 import VisitTracker from "./components/visit-tracker";
 import "./globals.css";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <MusicPlayer />
         <VisitTracker />
+        <Analytics />
       </body>
     </html>
   );
