@@ -9,12 +9,13 @@ import {
   faSteam,
   faVsco,
 } from "@fortawesome/free-brands-svg-icons";
-import { faHouse } from "@fortawesome/free-solid-svg-icons";
+import { faBook, faHouse } from "@fortawesome/free-solid-svg-icons";
 
 const internalLinks = [
   { href: "/#top", label: "início", icon: faHouse },
   { href: "/#letterboxd", label: "letterboxd", icon: faLetterboxd },
   { href: "/#spotify", label: "spotify", icon: faSpotify },
+  { href: "/#livros", label: "livros", icon: faBook },
   { href: "/#jogos", label: "jogos", icon: faSteam },
 ];
 
