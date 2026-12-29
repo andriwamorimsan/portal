@@ -5,6 +5,7 @@ import LetterboxdSection from "./components/letterboxd";
 import SpotifySection from "./components/spotify";
 import CharacterShowcase from "./components/character-showcase";
 import CatsSection from "./components/cats-section";
+import BooksSection from "./components/books-section";
 import { Suspense } from "react";
 
 export default function Home() {
@@ -27,6 +28,9 @@ export default function Home() {
 
         <LetterboxdSection />
         <SpotifySection />
+        <Suspense fallback={<section className="content-section" id="livros"><p>carregando livros...</p></section>}>
+          <BooksSection />
+        </Suspense>
         <Suspense fallback={<section className="content-section" id="jogos"><p>carregando jogos...</p></section>}>
           <JogosSection />
         </Suspense>

@@ -64,9 +64,9 @@ export default function CatsSection() {
       onPointerMove={attractButtons}
     >
       <div className="section-heading">
-        <span className="section-kicker">04 / companhia</span>
+        <span className="section-kicker">05 / companhia</span>
         <h2 id="cats-title">meus gatos</h2>
-        <p>Dois rostinhos que fazem parte da casa.</p>
+        <p>O cinza é o Java e o Pretinho é o Gibbs </p>
       </div>
 
       <ul aria-label="Fotos dos meus gatos" className="cats-gallery">

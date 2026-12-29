@@ -8,7 +8,7 @@ export default async function JogosSection() {
   return (
     <section className="content-section" id="jogos">
       <div className="section-heading">
-        <span className="section-kicker">03 / play</span>
+        <span className="section-kicker">04 / play</span>
         <h2>minha biblioteca Steam</h2>
         <p>Jogos da minha biblioteca, com os mais jogados em destaque.</p>
       </div>
