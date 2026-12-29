@@ -1,5 +1,116 @@
 @import "tailwindcss";
 
+.xp-loading {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  opacity: 1;
+  transition: opacity 600ms ease, visibility 0s linear 600ms;
+}
+
+.xp-loading--leaving {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.xp-loading__window {
+  width: min(220px, calc(100vw - 2rem));
+}
+
+.xp-loading__logo {
+  width: 100%;
+  margin: 0 auto 48px;
+}
+
+.xp-loading__logo p {
+  margin: 0;
+  padding: 0;
+}
+
+.xp-loading__microsoft {
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 16px;
+}
+
+.xp-loading__microsoft::after {
+  position: relative;
+  top: -5px;
+  margin-left: 2px;
+  content: "©";
+  font-size: 10px;
+}
+
+.xp-loading__windows {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.07em;
+}
+
+.xp-loading__windows span {
+  display: inline-block;
+  margin-top: -8px;
+  color: #ff6821;
+  font-size: 22px;
+  letter-spacing: normal;
+  vertical-align: top;
+}
+
+.xp-loading__edition {
+  margin-left: 5px !important;
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 30px;
+}
+
+.xp-loading__track {
+  width: 154px;
+  height: 18px;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 2px 1px;
+  border: 2px solid #b2b2b2;
+  border-radius: 7px;
+  font-size: 0;
+}
+
+.xp-loading__track span {
+  display: inline-block;
+  width: 9px;
+  height: 100%;
+  margin-right: 2px;
+  background: linear-gradient(to bottom, #2838c7 0%, #5979ef 17%, #869ef3 32%, #869ef3 45%, #5979ef 59%, #2838c7 100%);
+  animation: xp-loading-slide 2s linear infinite;
+}
+
+.xp-loading__track span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.xp-loading__track span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+@keyframes xp-loading-slide {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(150px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-loading,
+  .xp-loading__track span {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
 :root {
   --green-deep: #064a25;
   --green-ink: #073d21;
