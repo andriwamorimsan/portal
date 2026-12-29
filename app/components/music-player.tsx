@@ -51,17 +51,6 @@ export default function MusicPlayer() {
 
   useEffect(() => {
     const player = audioRef.current;
-    if (!player) return;
-    const attemptAutoplay = () => {
-      void player.play().catch(() => setPlaying(false));
-    };
-    if (player.readyState >= 2) attemptAutoplay();
-    else player.addEventListener("canplay", attemptAutoplay, { once: true });
-    return () => player.removeEventListener("canplay", attemptAutoplay);
-  }, []);
-
-  useEffect(() => {
-    const player = audioRef.current;
     if (!player || !playOnLoadRef.current) return;
 
     const resumePlayback = () => {
