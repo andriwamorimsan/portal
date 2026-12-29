@@ -4,6 +4,7 @@ import JogosSection from "./components/jogos";
 import LetterboxdSection from "./components/letterboxd";
 import SpotifySection from "./components/spotify";
 import CharacterShowcase from "./components/character-showcase";
+import CatsSection from "./components/cats-section";
 import { Suspense } from "react";
 
 export default function Home() {
@@ -29,6 +30,7 @@ export default function Home() {
         <Suspense fallback={<section className="content-section" id="jogos"><p>carregando jogos...</p></section>}>
           <JogosSection />
         </Suspense>
+        <CatsSection />
 
         <a
           className="back-to-top-button"

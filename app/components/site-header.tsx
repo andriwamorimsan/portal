@@ -28,8 +28,8 @@ export default function SiteHeader() {
   return (
     <header className="site-header" id="top">
       <Link className="site-mobile-brand" href="/#top" onClick={() => setMenuOpen(false)}>
-        <span className="site-mobile-brand__mark">A.</span>
-        <span>amorim.andriw</span>
+        <span className="site-mobile-brand__mark">XP.</span>
+        <span>Portal</span>
       </Link>
       <button
         aria-controls="site-navigation"
