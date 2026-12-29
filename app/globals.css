@@ -499,6 +499,18 @@ a:focus-visible {
   padding: 3rem 0 8rem;
 }
 
+.comments-panel {
+  margin-top: 2rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: rgb(4 15 9 / 76%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 1rem;
+}
+
+.comments-panel .giscus {
+  min-width: 0;
+}
+
 .books-gallery {
   --books-columns: 3;
   --book-yellow: #f8d66d;
