@@ -30,6 +30,7 @@ function formatTime(seconds: number) {
 export default function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const playOnLoadRef = useRef(false);
+  const seekingRef = useRef(false);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.35);
@@ -58,18 +59,27 @@ export default function MusicPlayer() {
   }, []);
 
   useEffect(() => {
-    if (playOnLoadRef.current) {
+    const player = audioRef.current;
+    if (!player || !playOnLoadRef.current) return;
+
+    const resumePlayback = () => {
+      if (!playOnLoadRef.current) return;
       playOnLoadRef.current = false;
-      play();
-    }
+      void player.play().catch(() => setPlaying(false));
+    };
+
+    if (player.readyState >= 2) resumePlayback();
+    else player.addEventListener("canplay", resumePlayback, { once: true });
+
+    return () => player.removeEventListener("canplay", resumePlayback);
   }, [current]);
 
   const play = () => {
     void audioRef.current?.play().catch(() => setPlaying(false));
   };
 
-  const next = () => {
-    playOnLoadRef.current = playing;
+  const next = (resumePlayback = false) => {
+    playOnLoadRef.current = resumePlayback || playing;
     if (shuffle && songs.length > 1) {
       let random = current;
       while (random === current) random = Math.floor(Math.random() * songs.length);
@@ -100,16 +110,33 @@ export default function MusicPlayer() {
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onLoadStart={() => {
+          seekingRef.current = false;
+          setTime(0);
+          setDuration(0);
+        }}
+        onTimeUpdate={(event) => {
+          if (!seekingRef.current) setTime(event.currentTarget.currentTime);
+        }}
+        onLoadedMetadata={(event) => {
+          const mediaDuration = event.currentTarget.duration;
+          setDuration(Number.isFinite(mediaDuration) ? mediaDuration : 0);
+        }}
+        onDurationChange={(event) => {
+          const mediaDuration = event.currentTarget.duration;
+          setDuration(Number.isFinite(mediaDuration) ? mediaDuration : 0);
+        }}
         onEnded={() => {
           if (repeat === "one") {
             const player = audioRef.current;
-            if (player) { player.currentTime = 0; play(); }
+            if (player) {
+              player.currentTime = 0;
+              void player.play().catch(() => setPlaying(false));
+            }
           } else if (repeat === "off" && current === songs.length - 1 && !shuffle) {
             setPlaying(false);
           } else {
-            next();
+            next(true);
           }
         }}
       />
@@ -140,7 +167,7 @@ export default function MusicPlayer() {
           <button className="music-player__play" type="button" aria-label={playing ? "Pausar música" : "Tocar música"} onClick={() => playing ? audioRef.current?.pause() : play()}>
             {playing ? "Ⅱ" : "▶"}
           </button>
-          <button type="button" aria-label="Próxima faixa" onClick={next}>▶|</button>
+          <button type="button" aria-label="Próxima faixa" onClick={() => next()}>▶|</button>
         </div>
         <button className={`music-player__mode${shuffle ? " is-active" : ""}`} type="button" aria-label={shuffle ? "Desativar aleatório" : "Ativar aleatório"} aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>⤨</button>
         <label className="music-player__volume" title="Volume">
@@ -155,11 +182,31 @@ export default function MusicPlayer() {
 
       <div className="music-player__timeline">
         <span>{formatTime(time)}</span>
-        <input aria-label="Posição da faixa" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(time, duration || 0)} onChange={(event) => {
-          const position = Number(event.target.value);
-          if (audioRef.current) audioRef.current.currentTime = position;
-          setTime(position);
-        }} />
+        <input
+          aria-label="Posição da faixa"
+          disabled={!duration}
+          max={duration}
+          min="0"
+          onChange={(event) => {
+            const position = Math.min(Number(event.currentTarget.value), duration);
+            const player = audioRef.current;
+            if (player && player.readyState >= 1) player.currentTime = position;
+            setTime(position);
+          }}
+          onPointerCancel={() => {
+            seekingRef.current = false;
+          }}
+          onPointerDown={() => {
+            seekingRef.current = true;
+          }}
+          onPointerUp={() => {
+            seekingRef.current = false;
+            if (audioRef.current) setTime(audioRef.current.currentTime);
+          }}
+          step="0.1"
+          type="range"
+          value={Math.min(time, duration)}
+        />
         <span>{formatTime(duration)}</span>
       </div>
 
