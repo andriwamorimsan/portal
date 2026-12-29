@@ -31,11 +31,13 @@ export default function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const playOnLoadRef = useRef(false);
   const seekingRef = useRef(false);
+  const pendingSeekRatioRef = useRef<number | null>(null);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.35);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [seekPreview, setSeekPreview] = useState(0);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"off" | "all" | "one">("all");
   const [queueOpen, setQueueOpen] = useState(false);
@@ -78,6 +80,19 @@ export default function MusicPlayer() {
     void audioRef.current?.play().catch(() => setPlaying(false));
   };
 
+  const updateDuration = (player: HTMLAudioElement) => {
+    const mediaDuration = player.duration;
+    if (!Number.isFinite(mediaDuration) || mediaDuration <= 0) return;
+
+    setDuration(mediaDuration);
+    if (pendingSeekRatioRef.current !== null) {
+      const position = mediaDuration * pendingSeekRatioRef.current;
+      pendingSeekRatioRef.current = null;
+      player.currentTime = position;
+      setTime(position);
+    }
+  };
+
   const next = (resumePlayback = false) => {
     playOnLoadRef.current = resumePlayback || playing;
     if (shuffle && songs.length > 1) {
@@ -107,25 +122,21 @@ export default function MusicPlayer() {
         ref={audioRef}
         key={track.src}
         src={track.src}
-        preload="metadata"
+        preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onLoadStart={() => {
           seekingRef.current = false;
+          pendingSeekRatioRef.current = null;
+          setSeekPreview(0);
           setTime(0);
           setDuration(0);
         }}
         onTimeUpdate={(event) => {
           if (!seekingRef.current) setTime(event.currentTarget.currentTime);
         }}
-        onLoadedMetadata={(event) => {
-          const mediaDuration = event.currentTarget.duration;
-          setDuration(Number.isFinite(mediaDuration) ? mediaDuration : 0);
-        }}
-        onDurationChange={(event) => {
-          const mediaDuration = event.currentTarget.duration;
-          setDuration(Number.isFinite(mediaDuration) ? mediaDuration : 0);
-        }}
+        onLoadedMetadata={(event) => updateDuration(event.currentTarget)}
+        onDurationChange={(event) => updateDuration(event.currentTarget)}
         onEnded={() => {
           if (repeat === "one") {
             const player = audioRef.current;
@@ -184,14 +195,20 @@ export default function MusicPlayer() {
         <span>{formatTime(time)}</span>
         <input
           aria-label="Posição da faixa"
-          disabled={!duration}
-          max={duration}
+          max={duration || 100}
           min="0"
           onChange={(event) => {
-            const position = Math.min(Number(event.currentTarget.value), duration);
+            const sliderValue = Number(event.currentTarget.value);
             const player = audioRef.current;
-            if (player && player.readyState >= 1) player.currentTime = position;
-            setTime(position);
+            if (duration > 0 && player && player.readyState >= 1) {
+              const position = Math.min(sliderValue, duration);
+              player.currentTime = position;
+              setTime(position);
+            } else {
+              const ratio = Math.min(1, Math.max(0, sliderValue / 100));
+              pendingSeekRatioRef.current = ratio;
+              setSeekPreview(ratio * 100);
+            }
           }}
           onPointerCancel={() => {
             seekingRef.current = false;
@@ -201,11 +218,11 @@ export default function MusicPlayer() {
           }}
           onPointerUp={() => {
             seekingRef.current = false;
-            if (audioRef.current) setTime(audioRef.current.currentTime);
+            if (duration > 0 && audioRef.current) setTime(audioRef.current.currentTime);
           }}
           step="0.1"
           type="range"
-          value={Math.min(time, duration)}
+          value={duration > 0 ? Math.min(time, duration) : seekPreview}
         />
         <span>{formatTime(duration)}</span>
       </div>
