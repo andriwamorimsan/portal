@@ -34,6 +34,7 @@ export default function MusicPlayer() {
   const pendingSeekRatioRef = useRef<number | null>(null);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
   const [volume, setVolume] = useState(0.35);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -63,9 +64,18 @@ export default function MusicPlayer() {
     else player.addEventListener("canplay", resumePlayback, { once: true });
 
     return () => player.removeEventListener("canplay", resumePlayback);
-  }, [current]);
+  }, [current, started]);
 
   const play = () => {
+    if (!started) {
+      playOnLoadRef.current = true;
+      setCurrent(0);
+      setTime(0);
+      setDuration(0);
+      setStarted(true);
+      return;
+    }
+
     void audioRef.current?.play().catch(() => setPlaying(false));
   };
 
@@ -109,9 +119,9 @@ export default function MusicPlayer() {
     <aside className={`music-player${queueOpen ? " music-player--queue-open" : ""}${minimized ? " music-player--minimized" : ""}`} aria-label="Player de música">
       <audio
         ref={audioRef}
-        key={track.src}
-        src={track.src}
-        preload="auto"
+        key={started ? track.src : "idle"}
+        src={started ? track.src : undefined}
+        preload={started ? "auto" : "none"}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onLoadStart={() => {
@@ -184,6 +194,7 @@ export default function MusicPlayer() {
         <span>{formatTime(time)}</span>
         <input
           aria-label="Posição da faixa"
+          disabled={!started || !duration}
           max={duration || 100}
           min="0"
           onChange={(event) => {
