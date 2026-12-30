@@ -1,3 +1,5 @@
+import { cleanLetterboxdText } from "../lib/letterboxd-text";
+
 type LetterboxdEntry = {
   id: string;
   title: string;
@@ -11,19 +13,6 @@ type LetterboxdEntry = {
 function readTag(xml: string, tag: string) {
   const match = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i"));
   return match?.[1]?.trim() ?? "";
-}
-
-function cleanText(value: string) {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 async function getRecentEntries(): Promise<LetterboxdEntry[]> {
@@ -40,13 +29,13 @@ async function getRecentEntries(): Promise<LetterboxdEntry[]> {
         const description = readTag(item, "description");
         const poster = description.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
         return {
-          id: cleanText(readTag(item, "guid")) || `${index}`,
-          title: cleanText(readTag(item, "letterboxd:filmTitle") || readTag(item, "title")),
-          link: cleanText(readTag(item, "link")),
-          date: cleanText(readTag(item, "letterboxd:watchedDate") || readTag(item, "pubDate")),
-          rating: cleanText(readTag(item, "letterboxd:memberRating")),
+          id: cleanLetterboxdText(readTag(item, "guid")) || `${index}`,
+          title: cleanLetterboxdText(readTag(item, "letterboxd:filmTitle") || readTag(item, "title")),
+          link: cleanLetterboxdText(readTag(item, "link")),
+          date: cleanLetterboxdText(readTag(item, "letterboxd:watchedDate") || readTag(item, "pubDate")),
+          rating: cleanLetterboxdText(readTag(item, "letterboxd:memberRating")),
           poster,
-          review: cleanText(description),
+          review: cleanLetterboxdText(description),
         };
       })
       .filter((entry) => entry.title && entry.review && entry.link.startsWith("https://letterboxd.com/"));
