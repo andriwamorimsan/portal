@@ -263,13 +263,45 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines: number) {
-  const words = text.split(/\s+/); let line = ""; let lineCount = 0;
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width > maxWidth && line) {
-      ctx.fillText(line, x, y + lineCount * lineHeight); lineCount++; line = word;
-      if (lineCount >= maxLines) break;
-    } else line = next;
+  const words = text.split(/\s+/);
+  let line = "";
+  let lineCount = 0;
+
+  for (const originalWord of words) {
+    let word = originalWord;
+    while (word) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width <= maxWidth) {
+        line = next;
+        break;
+      }
+      if (line) {
+        ctx.fillText(line, x, y + lineCount * lineHeight);
+        lineCount++;
+        line = "";
+        if (lineCount >= maxLines) return;
+        continue;
+      }
+
+      const characters = Array.from(word);
+      let chunk = "";
+      let characterCount = 0;
+      while (characterCount < characters.length) {
+        const nextChunk = chunk + characters[characterCount];
+        if (chunk && ctx.measureText(nextChunk).width > maxWidth) break;
+        chunk = nextChunk;
+        characterCount++;
+        if (ctx.measureText(chunk).width > maxWidth) break;
+      }
+      line = chunk;
+      word = characters.slice(characterCount).join("");
+      if (word) {
+        ctx.fillText(line, x, y + lineCount * lineHeight);
+        lineCount++;
+        line = "";
+        if (lineCount >= maxLines) return;
+      }
+    }
   }
-  if (lineCount < maxLines && line) ctx.fillText(lineCount === maxLines - 1 && words.length > 0 && ctx.measureText(line).width > maxWidth ? `${line.slice(0, 45)}…` : line, x, y + lineCount * lineHeight);
+  if (lineCount < maxLines && line) ctx.fillText(line, x, y + lineCount * lineHeight);
 }
