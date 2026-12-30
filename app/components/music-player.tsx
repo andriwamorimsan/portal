@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 const songs = [
   "01 Can You Feel The Sunshine.mp3",
@@ -28,6 +29,7 @@ function formatTime(seconds: number) {
 }
 
 export default function MusicPlayer() {
+  const pathname = usePathname();
   const audioRef = useRef<HTMLAudioElement>(null);
   const playOnLoadRef = useRef(false);
   const seekingRef = useRef(false);
@@ -42,9 +44,14 @@ export default function MusicPlayer() {
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"off" | "all" | "one">("all");
   const [queueOpen, setQueueOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
+  const [minimizedOverride, setMinimizedOverride] = useState<{ pathname: string; value: boolean } | null>(null);
   const track = songs[current];
   const cover = useMemo(() => "/audio/sonic-r/cover.jpg", []);
+  const normalizedPathname = pathname.replace(/\/$/, "");
+  const minimized = minimizedOverride?.pathname === pathname
+    ? minimizedOverride.value
+    : normalizedPathname === "/letterboxd/criar";
+  const setMinimized = (value: boolean) => setMinimizedOverride({ pathname, value });
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
