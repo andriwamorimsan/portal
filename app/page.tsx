@@ -5,7 +5,6 @@ import LetterboxdSection from "./components/letterboxd";
 import SpotifySection from "./components/spotify";
 import CharacterShowcase from "./components/character-showcase";
 import CatsSection from "./components/cats-section";
-import GiscusComments from "./components/giscus-comments";
 import BooksSection from "./components/books-section";
 import { Suspense } from "react";
 
@@ -36,7 +35,6 @@ export default function Home() {
           <JogosSection />
         </Suspense>
         <CatsSection />
-        <GiscusComments />
 
         <a
           className="back-to-top-button"

@@ -82,20 +82,28 @@ export default async function BooksSection() {
             <ul aria-label={`Livros: ${shelf.label}`} className="books-gallery">
               {books.map((book) => (
                 <li key={book.key}>
-                  {book.coverId ? (
-                    <Image
-                      alt={`Capa de ${book.title}${book.authors.length ? `, por ${book.authors.join(", ")}` : ""}`}
-                      className="books-gallery__cover"
-                      height={300}
-                      sizes="(max-width: 600px) 86px, 110px"
-                      src={`https://covers.openlibrary.org/b/id/${book.coverId}-M.jpg`}
-                      width={200}
-                    />
-                  ) : (
-                    <span className="books-gallery__cover books-gallery__cover--missing">
-                      {book.title}
-                    </span>
-                  )}
+                  <a
+                    aria-label={`Ver ${book.title} no Open Library`}
+                    className="books-gallery__book-link"
+                    href={`https://openlibrary.org${book.key}`}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {book.coverId ? (
+                      <Image
+                        alt={`Capa de ${book.title}${book.authors.length ? `, por ${book.authors.join(", ")}` : ""}`}
+                        className="books-gallery__cover"
+                        height={300}
+                        sizes="(max-width: 600px) 86px, 110px"
+                        src={`https://covers.openlibrary.org/b/id/${book.coverId}-M.jpg`}
+                        width={200}
+                      />
+                    ) : (
+                      <span className="books-gallery__cover books-gallery__cover--missing">
+                        {book.title}
+                      </span>
+                    )}
+                  </a>
                 </li>
               ))}
             </ul>

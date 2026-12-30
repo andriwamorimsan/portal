@@ -66,6 +66,13 @@ export default async function LetterboxdSection() {
         <p>Filmes que assisti recentemente.</p>
       </div>
 
+      <a className="letterboxd-studio-link" href="/letterboxd/criar">
+        <span>✦</span>
+        <strong>montar story de review</strong>
+        <small>crie uma arte vertical 9:16 para compartilhar</small>
+        <b>abrir editor ↗</b>
+      </a>
+
       <div className="content-panel content-panel--letterboxd" aria-label="Atividades recentes no Letterboxd">
         <div className="letterboxd-feed">
           {entries.length ? entries.map((entry) => (
