@@ -10,6 +10,7 @@ import {
   faVsco,
 } from "@fortawesome/free-brands-svg-icons";
 import { faBook, faHouse } from "@fortawesome/free-solid-svg-icons";
+import Clock from "./clock";
 
 const internalLinks = [
   { href: "/#top", label: "início", icon: faHouse },
@@ -32,6 +33,7 @@ export default function SiteHeader() {
         <span className="site-mobile-brand__mark">XP.</span>
         <span>Portal</span>
       </Link>
+      <Clock />
       <button
         aria-controls="site-navigation"
         aria-expanded={menuOpen}
