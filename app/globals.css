@@ -1745,7 +1745,7 @@ a:focus-visible {
 .lb-preview-poster-wrap { position: relative; width: 100%; aspect-ratio: 2 / 3; border: 1px solid rgb(255 255 255 / 72%); border-radius: 1rem; box-shadow: 0 1rem 2rem rgb(0 0 0 / 38%); }
 .lb-preview-poster { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .lb-preview-poster--empty { display: grid; place-items: center; background: #c9c6bc; color: #576058; font-family: Arial, sans-serif; font-size: 0.65rem; }
-.lb-preview-card h3 { max-width: 100%; margin: 5% 0 1.5%; color: #111; font: 900 clamp(0.7rem, 2.1vw, 1.1rem)/1.1 Arial, sans-serif; text-align: center; text-shadow: 0 1px 0 rgb(255 255 255 / 25%); }
+.lb-preview-card h3 { max-width: 100%; margin: 5% 0 1.5%; color: #111; font: 900 clamp(0.7rem, 2.1vw, 1.1rem)/1.1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-align: center; text-shadow: 0 1px 0 rgb(255 255 255 / 25%); }
 .lb-preview-stars { color: #198b4d; font: 700 clamp(0.68rem, 2vw, 1rem)/1 Arial, sans-serif; letter-spacing: 0.06em; text-shadow: 0 1px 1px rgb(0 0 0 / 20%); }
 .lb-preview-guide { position: absolute; z-index: 2; right: 0.55rem; bottom: 0.55rem; padding: 0.2rem 0.35rem; background: rgb(0 0 0 / 35%); border-radius: 0.2rem; color: rgb(255 255 255 / 65%); font: 0.55rem Arial, sans-serif; pointer-events: none; }
 .lb-preview-hint { margin: 0.6rem 0 0; color: rgb(255 255 255 / 55%); font: 0.68rem Arial, sans-serif; text-align: center; }

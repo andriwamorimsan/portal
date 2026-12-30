@@ -144,7 +144,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
       const titleRect = titleElement.getBoundingClientRect();
       const titleStyle = getComputedStyle(titleElement);
       ctx.fillStyle = titleColor;
-      ctx.font = `900 ${Number.parseFloat(titleStyle.fontSize) * scale}px Arial`;
+      ctx.font = `900 ${Number.parseFloat(titleStyle.fontSize) * scale}px ${titleStyle.fontFamily}`;
       ctx.textAlign = "center"; ctx.textBaseline = "top";
       const titleLineHeight = (Number.parseFloat(titleStyle.lineHeight) || Number.parseFloat(titleStyle.fontSize) * 1.1) * scale;
       const titleLines = Math.max(1, Math.ceil((titleRect.height * scale) / titleLineHeight));
