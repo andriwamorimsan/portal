@@ -5,6 +5,7 @@ import Image from "next/image";
 
 type Entry = { id: string; title: string; link: string; date: string; rating?: string; poster?: string; review?: string };
 type Props = { entries: Entry[]; initialUsername: string };
+type TmdbMovie = { id: number; title: string; year: string; posters: string[]; backdrops: string[] };
 const backgrounds = ["#17251d", "#222323", "#5b1f32", "#15364a", "#d5c6a7", "#e5e0d4"];
 
 export default function LetterboxdStudio({ entries: initialEntries, initialUsername }: Props) {
@@ -24,8 +25,55 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [size, setSize] = useState(66);
   const [exporting, setExporting] = useState(false);
+  const [imagePickerType, setImagePickerType] = useState<"poster" | "background" | null>(null);
+  const [tmdbMovies, setTmdbMovies] = useState<TmdbMovie[]>([]);
+  const [tmdbLoading, setTmdbLoading] = useState(false);
+  const [tmdbError, setTmdbError] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const entry = entries.find((item) => item.id === selectedId);
+
+  async function openImagePicker(type: "poster" | "background") {
+    if (!entry) return;
+    setImagePickerType(type);
+    setTmdbMovies([]);
+    setTmdbError("");
+    setTmdbLoading(true);
+    try {
+      const response = await fetch(`/api/tmdb/images?query=${encodeURIComponent(entry.title)}`);
+      const result = await response.json() as { movies?: TmdbMovie[]; error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui buscar imagens no TMDB.");
+      setTmdbMovies(result.movies ?? []);
+    } catch (error) {
+      setTmdbError(error instanceof Error ? error.message : "Não consegui buscar imagens no TMDB.");
+    } finally {
+      setTmdbLoading(false);
+    }
+  }
+
+  function applyBackgroundImage(imageSrc: string) {
+    setBackgroundImage(imageSrc);
+    setBackgroundZoom(100);
+    setBackgroundPosition({ x: 50, y: 50 });
+    setActiveLayer("background");
+    const image = document.createElement("img");
+    image.onload = () => {
+      const fitScale = Math.min(1080 / image.naturalWidth, 1920 / image.naturalHeight);
+      const fittedHeight = image.naturalHeight * fitScale;
+      setBackgroundMaxZoom(Math.max(100, Math.ceil((1920 / fittedHeight) * 100)));
+    };
+    image.src = imageSrc;
+  }
+
+  function selectTmdbImage(path: string) {
+    if (imagePickerType === "poster") {
+      setEntries((currentEntries) => currentEntries.map((item) => item.id === selectedId
+        ? { ...item, poster: `https://image.tmdb.org/t/p/w500${path}` }
+        : item));
+    } else if (imagePickerType === "background") {
+      applyBackgroundImage(tmdbImageSource(path, "w780"));
+    }
+    setImagePickerType(null);
+  }
 
   async function loadProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,18 +104,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const imageSrc = String(reader.result);
-      setBackgroundImage(imageSrc);
-      setBackgroundZoom(100);
-      setBackgroundPosition({ x: 50, y: 50 });
-      setActiveLayer("background");
-      const image = document.createElement("img");
-      image.onload = () => {
-        const fitScale = Math.min(1080 / image.naturalWidth, 1920 / image.naturalHeight);
-        const fittedHeight = image.naturalHeight * fitScale;
-        setBackgroundMaxZoom(Math.max(100, Math.ceil((1920 / fittedHeight) * 100)));
-      };
-      image.src = imageSrc;
+      applyBackgroundImage(String(reader.result));
     };
     reader.readAsDataURL(file);
   }
@@ -193,11 +230,13 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
               <span><strong>{item.title}</strong><small>{item.rating ? `★ ${item.rating} / 5` : "Sem nota"}</small></span><b>↗</b>
             </button>) : <p className="lb-studio__empty">Não consegui carregar os reviews agora. Tente novamente mais tarde.</p>}
           </div>
+          {entry && <button type="button" className="lb-image-picker-trigger" onClick={() => void openImagePicker("poster")}>mudar pôster</button>}
         </section>
         <section className="lb-tool-block">
           <div className="lb-tool-title"><span>02</span><h2>Fundo</h2></div>
           <div className="lb-background-options">{backgrounds.map((color) => <button key={color} className={`lb-color-swatch${background === color && !backgroundImage ? " is-active" : ""}`} style={{ background: color }} onClick={() => { setBackground(color); setBackgroundImage(null); setActiveLayer("review"); }} aria-label={`Fundo ${color}`} />)}
             <label className="lb-upload-background">＋ <span>Enviar imagem</span><input type="file" accept="image/*" onChange={onBackgroundFile} /></label>
+            <button type="button" className="lb-image-picker-trigger lb-image-picker-trigger--background" onClick={() => void openImagePicker("background")}>escolher do TMDB</button>
           </div>
           {backgroundImage && <button className="lb-remove-background" onClick={() => { setBackgroundImage(null); setActiveLayer("review"); }}>remover imagem ×</button>}
           {backgroundImage && <div className="lb-background-zoom">
@@ -241,6 +280,33 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
         <p className="lb-preview-hint">↕ {activeLayer === "background" && backgroundImage ? "arraste para reposicionar o fundo" : "arraste para mover o review"}</p>
       </section>
     </div>
+    {imagePickerType && <div className="lb-image-picker-overlay" onKeyDown={(event) => { if (event.key === "Escape") setImagePickerType(null); }} onMouseDown={(event) => { if (event.target === event.currentTarget) setImagePickerType(null); }}>
+      <section className="lb-image-picker" role="dialog" aria-modal="true" aria-labelledby="lb-image-picker-title">
+        <header className="lb-image-picker__header">
+          <div><span>THE MOVIE DATABASE</span><h2 id="lb-image-picker-title">{imagePickerType === "poster" ? "Escolha um pôster" : "Escolha um fundo"}</h2><p>{entry?.title}</p></div>
+          <button type="button" autoFocus onClick={() => setImagePickerType(null)} aria-label="Fechar">×</button>
+        </header>
+        {tmdbLoading ? <p className="lb-image-picker__message">buscando imagens…</p>
+          : tmdbError ? <p className="lb-image-picker__message lb-image-picker__message--error" role="alert">{tmdbError}</p>
+            : tmdbMovies.length ? <div className="lb-image-picker__results">
+              {tmdbMovies.map((movie) => {
+                const images = imagePickerType === "poster" ? movie.posters : movie.backdrops;
+                return <section className="lb-image-picker__movie" key={movie.id}>
+                  <h3>{movie.title}{movie.year ? ` · ${movie.year}` : ""}</h3>
+                  {images.length ? <div className={`lb-image-picker__grid${imagePickerType === "background" ? " lb-image-picker__grid--background" : ""}`}>
+                    {images.map((path) => <button type="button" className="lb-image-picker__option" key={path} onClick={() => selectTmdbImage(path)} aria-label={`Selecionar imagem de ${movie.title}`}>
+                      <Image src={tmdbImageSource(path, imagePickerType === "poster" ? "w185" : "w342")} alt="" width={imagePickerType === "poster" ? 185 : 342} height={imagePickerType === "poster" ? 278 : 193} unoptimized loading="lazy" />
+                      <span>usar imagem</span>
+                    </button>)}
+                  </div> : <p className="lb-image-picker__empty">Nenhuma imagem encontrada para este filme.</p>}
+                </section>;
+              })}
+            </div> : <p className="lb-image-picker__message">Nenhum filme ou imagem encontrado para esse título.</p>}
+        <footer className="lb-image-picker__attribution">
+          Este produto usa a API do TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+        </footer>
+      </section>
+    </div>}
   </section>;
 }
 
@@ -255,7 +321,19 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 function posterSource(src: string) {
+  if (src.startsWith("https://image.tmdb.org/t/p/")) {
+    try {
+      return tmdbImageSource(new URL(src).pathname.replace(/^\/t\/p\/(?:w185|w342|w500|w780|original)/, ""), "w500");
+    } catch {
+      return "";
+    }
+  }
   return `/api/letterboxd/poster?url=${encodeURIComponent(src)}`;
+}
+
+function tmdbImageSource(path: string, size: "w185" | "w342" | "w500" | "w780") {
+  const imagePath = path.startsWith("/t/p/") ? path.replace(/^\/t\/p\/(?:w185|w342|w500|w780|original)/, "") : path;
+  return `/api/tmdb/image?path=${encodeURIComponent(`/t/p/${size}${imagePath}`)}`;
 }
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
