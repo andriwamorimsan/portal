@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type PointerEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent } from "react";
 import Image from "next/image";
 
 type TmdbImage = { path: string; width: number; height: number };
@@ -8,10 +8,6 @@ type Entry = { id: string; title: string; link: string; date: string; rating?: s
 type Props = { entries: Entry[]; initialUsername: string };
 type TmdbMedia = { id: number; mediaType: "movie" | "tv"; title: string; year: string; posterPath?: string; posters: string[]; backdrops: TmdbImage[]; logos: TmdbImage[] };
 type GoogleFont = { family: string; category: string };
-type PreviewCardStyle = CSSProperties & {
-  "--lb-card-width": string;
-  "--lb-card-width-with-log": string;
-};
 const backgrounds = ["#17251d", "#222323", "#5b1f32", "#15364a", "#d5c6a7", "#e5e0d4"];
 const googleFontLoads = new Map<string, Promise<void>>();
 
@@ -42,7 +38,11 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   const [titleFontFamily, setTitleFontFamily] = useState("");
   const [titleFontLoading, setTitleFontLoading] = useState(false);
   const [titleFontError, setTitleFontError] = useState("");
+  const [logFontFamily, setLogFontFamily] = useState("");
+  const [logFontLoading, setLogFontLoading] = useState(false);
+  const [logFontError, setLogFontError] = useState("");
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
+  const [fontPickerTarget, setFontPickerTarget] = useState<"title" | "log">("title");
   const [googleFonts, setGoogleFonts] = useState<GoogleFont[]>([]);
   const [googleFontsLoading, setGoogleFontsLoading] = useState(false);
   const [googleFontsError, setGoogleFontsError] = useState("");
@@ -60,12 +60,6 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   const entry = selectionMode === "tmdb" ? selectedTmdbEntry : entries.find((item) => item.id === selectedId);
   const rating = getRatingStars(entry?.rating);
   const showLogInPreview = selectionMode === "letterboxd" && showLogText && Boolean(entry?.review);
-  const previewCardStyle: PreviewCardStyle = {
-    left: `${position.x}%`,
-    top: `${position.y}%`,
-    "--lb-card-width": `${size}%`,
-    "--lb-card-width-with-log": `${Math.min(94, size + 8)}%`,
-  };
 
   function updateSelectedEntry(update: (item: Entry) => Entry) {
     if (selectionMode === "tmdb") {
@@ -93,7 +87,8 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
     }
   }
 
-  async function openFontPicker() {
+  async function openFontPicker(target: "title" | "log") {
+    setFontPickerTarget(target);
     setFontPickerOpen(true);
     setFontSearch("");
     setGoogleFontsError("");
@@ -113,13 +108,26 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   }
 
   function selectGoogleFont(fontFamily: string) {
-    setTitleFontFamily(fontFamily);
+    const target = fontPickerTarget;
+    if (target === "title") {
+      setTitleFontFamily(fontFamily);
+      setTitleFontError("");
+      setTitleFontLoading(true);
+    } else {
+      setLogFontFamily(fontFamily);
+      setLogFontError("");
+      setLogFontLoading(true);
+    }
     setFontPickerOpen(false);
-    setTitleFontLoading(true);
-    setTitleFontError("");
-    void loadGoogleFont(fontFamily)
-      .catch(() => setTitleFontError(`Não consegui carregar a fonte ${fontFamily}.`))
-      .finally(() => setTitleFontLoading(false));
+    void loadGoogleFont(fontFamily, target === "title" ? 900 : 400)
+      .catch(() => {
+        if (target === "title") setTitleFontError(`Não consegui carregar a fonte ${fontFamily}.`);
+        else setLogFontError(`Não consegui carregar a fonte ${fontFamily}.`);
+      })
+      .finally(() => {
+        setTitleFontLoading(false);
+        setLogFontLoading(false);
+      });
   }
 
   function applyBackgroundImage(imageSrc: string) {
@@ -460,7 +468,11 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
             <button type="button" className="lb-image-picker-trigger" onClick={() => void openImagePicker("logo")}>{entry.logo ? "mudar logo" : "adicionar logo"}</button>
             {entry.logo && <button type="button" className="lb-image-picker-trigger" onClick={() => updateSelectedEntry((item) => ({ ...item, logo: undefined }))}>usar título em texto</button>}
             {selectionMode === "letterboxd" && entry.review && <button type="button" className="lb-image-picker-trigger" aria-pressed={showLogText} onClick={() => setShowLogText((shown) => !shown)}>{showLogText ? "ocultar texto do log" : "mostrar texto do log"}</button>}
+            {showLogText && selectionMode === "letterboxd" && entry.review && <button type="button" className="lb-image-picker-trigger lb-font-picker-trigger" onClick={() => void openFontPicker("log")} disabled={titleFontLoading || logFontLoading}>
+              {logFontLoading ? "carregando fonte…" : logFontFamily || "fonte do texto"}
+            </button>}
           </div>}
+          {showLogText && selectionMode === "letterboxd" && logFontError && <p className="lb-profile-form__error" role="alert">{logFontError}</p>}
           {selectionMode === "tmdb" && entry && <fieldset className="lb-heart-picker">
             <legend>Adicionar corações</legend>
             <div className="lb-heart-picker__options" role="group" aria-label="Quantidade de corações">
@@ -495,7 +507,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
               <span>{titleColor.toUpperCase()}</span>
               <button type="button" onClick={() => setTitleColor("#ffffff")}>branco padrão</button>
             </label>
-            <button type="button" className="lb-image-picker-trigger lb-font-picker-trigger" onClick={() => void openFontPicker()} disabled={titleFontLoading}>
+            <button type="button" className="lb-image-picker-trigger lb-font-picker-trigger" onClick={() => void openFontPicker("title")} disabled={titleFontLoading || logFontLoading}>
               {titleFontLoading ? "carregando fonte…" : titleFontFamily || "Google Fonts"}
             </button>
           </div>
@@ -509,7 +521,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
             <button type="button" onClick={() => setRatingColor("#198b4d")}>verde padrão</button>
           </label>
         </section>
-        <button className="lb-export-button" disabled={!entry || exporting || titleFontLoading} onClick={exportImage}>{exporting ? "preparando imagem…" : titleFontLoading ? "carregando fonte…" : "baixar imagem PNG  ↗"}</button>
+        <button className="lb-export-button" disabled={!entry || exporting || titleFontLoading || logFontLoading} onClick={exportImage}>{exporting ? "preparando imagem…" : titleFontLoading || logFontLoading ? "carregando fonte…" : "baixar imagem PNG  ↗"}</button>
       </aside>
       <section className="lb-preview-column" aria-label="Prévia da arte">
         <div className="lb-preview-heading"><span>PRÉVIA</span><span>1080 × 1920 · 9:16</span></div>
@@ -519,7 +531,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
         </div>
         <div className="lb-preview-frame" ref={stageRef} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); backgroundPointerRef.current = activeLayer === "background" ? { x: event.clientX, y: event.clientY } : null; moveCard(event); }} onPointerMove={moveCard} onPointerUp={() => { backgroundPointerRef.current = null; }} onPointerCancel={() => { backgroundPointerRef.current = null; }} style={{ backgroundColor: background }}>
           <div className="lb-preview-background" style={{ left: `${backgroundPosition.x}%`, top: `${backgroundPosition.y}%`, backgroundImage: backgroundImage ? `url("${backgroundImage}")` : "radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.09), transparent 50%), linear-gradient(155deg, transparent, rgba(0,0,0,.48))", backgroundSize: backgroundImage ? "contain" : "cover", backgroundRepeat: "no-repeat", transform: `translate(-50%, -50%) scale(${backgroundImage ? backgroundZoom / 100 : 1})` }} />
-          {entry && <div className={`lb-preview-card${showLogInPreview ? " lb-preview-card--with-log" : ""}`} style={previewCardStyle}>
+          {entry && <div className="lb-preview-card" style={{ left: `${position.x}%`, top: `${position.y}%`, width: `${size}%` }}>
             <div className="lb-preview-poster-wrap">
               {entry.poster ? <Image className="lb-preview-poster" src={posterSource(entry.poster)} alt={`Pôster de ${entry.title}`} width={480} height={720} unoptimized draggable={false} /> : <div className="lb-preview-poster lb-preview-poster--empty">sem pôster</div>}
             </div>
@@ -535,7 +547,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
                     {rating.hasHalfStar && <span className="lb-preview-half-star" aria-hidden="true">½</span>}
                   </>}
               </div>
-              {showLogInPreview && entry.review && <p className="lb-preview-log">{entry.review}</p>}
+              {showLogInPreview && entry.review && <p className="lb-preview-log" style={{ fontFamily: logFontFamily ? `"${logFontFamily}", sans-serif` : undefined }}>{entry.review}</p>}
             </div>
           </div>}
           <span className="lb-preview-guide">9:16</span>
@@ -576,17 +588,26 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
     {fontPickerOpen && <div className="lb-image-picker-overlay" onKeyDown={(event) => { if (event.key === "Escape") setFontPickerOpen(false); }} onMouseDown={(event) => { if (event.target === event.currentTarget) setFontPickerOpen(false); }}>
       <section className="lb-image-picker lb-google-font-picker" role="dialog" aria-modal="true" aria-labelledby="lb-font-picker-title">
         <header className="lb-image-picker__header">
-          <div><span>GOOGLE FONTS</span><h2 id="lb-font-picker-title">Escolha a fonte do título</h2><p>{titleFontFamily || "A fonte escolhida será usada na prévia e no PNG."}</p></div>
+          <div><span>GOOGLE FONTS</span><h2 id="lb-font-picker-title">{fontPickerTarget === "title" ? "Escolha a fonte do título" : "Escolha a fonte do texto do log"}</h2><p>{(fontPickerTarget === "title" ? titleFontFamily : logFontFamily) || "A fonte escolhida será usada na prévia e no PNG."}</p></div>
           <button type="button" autoFocus onClick={() => setFontPickerOpen(false)} aria-label="Fechar">×</button>
         </header>
         <div className="lb-font-picker__toolbar">
           <input type="search" aria-label="Buscar fontes" placeholder="Buscar fonte…" value={fontSearch} onChange={(event) => setFontSearch(event.target.value)} />
-          <button type="button" onClick={() => { setTitleFontFamily(""); setTitleFontError(""); setFontPickerOpen(false); }}>fonte padrão</button>
+          <button type="button" onClick={() => {
+            if (fontPickerTarget === "title") {
+              setTitleFontFamily("");
+              setTitleFontError("");
+            } else {
+              setLogFontFamily("");
+              setLogFontError("");
+            }
+            setFontPickerOpen(false);
+          }}>fonte padrão</button>
         </div>
         {googleFontsLoading ? <p className="lb-image-picker__message">carregando fontes…</p>
           : googleFontsError ? <p className="lb-image-picker__message lb-image-picker__message--error" role="alert">{googleFontsError}</p>
             : <div className="lb-font-picker__list">
-              {googleFonts.filter((font) => font.family.toLowerCase().includes(fontSearch.trim().toLowerCase())).map((font) => <button type="button" className={font.family === titleFontFamily ? "is-selected" : ""} key={font.family} onClick={() => selectGoogleFont(font.family)}>
+              {googleFonts.filter((font) => font.family.toLowerCase().includes(fontSearch.trim().toLowerCase())).map((font) => <button type="button" className={font.family === (fontPickerTarget === "title" ? titleFontFamily : logFontFamily) ? "is-selected" : ""} key={font.family} onClick={() => selectGoogleFont(font.family)}>
                 <span>{font.family}</span><small>{font.category}</small>
               </button>)}
               {!googleFonts.some((font) => font.family.toLowerCase().includes(fontSearch.trim().toLowerCase())) && <p className="lb-image-picker__message">{googleFonts.length ? "Nenhuma fonte corresponde à busca." : "Nenhuma fonte encontrada."}</p>}
@@ -597,30 +618,30 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   </section>;
 }
 
-function loadGoogleFont(family: string): Promise<void> {
-  const existingLoad = googleFontLoads.get(family);
-  if (existingLoad) return existingLoad;
+function loadGoogleFont(family: string, weight: 400 | 900): Promise<void> {
+  let stylesheetLoad = googleFontLoads.get(family);
+  if (!stylesheetLoad) {
+    const query = new URLSearchParams({ family, display: "swap" });
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?${query.toString()}`;
+    link.dataset.googleFontFamily = family;
+    stylesheetLoad = new Promise<void>((resolve, reject) => {
+      link.onload = () => resolve();
+      link.onerror = () => {
+        link.remove();
+        reject(new Error("Google Font stylesheet failed to load."));
+      };
+    });
+    googleFontLoads.set(family, stylesheetLoad);
+    void stylesheetLoad.catch(() => googleFontLoads.delete(family));
+    document.head.append(link);
+  }
 
-  const query = new URLSearchParams({ family, display: "swap" });
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = `https://fonts.googleapis.com/css2?${query.toString()}`;
-  link.dataset.googleFontFamily = family;
   const escapedFamily = family.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  const loading = new Promise<void>((resolve, reject) => {
-    link.onload = () => resolve();
-    link.onerror = () => {
-      link.remove();
-      reject(new Error("Google Font stylesheet failed to load."));
-    };
-  }).then(async () => {
-    await document.fonts.load(`900 16px "${escapedFamily}"`);
+  return stylesheetLoad.then(async () => {
+    await document.fonts.load(`${weight} 16px "${escapedFamily}"`);
   });
-
-  googleFontLoads.set(family, loading);
-  void loading.catch(() => googleFontLoads.delete(family));
-  document.head.append(link);
-  return loading;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {

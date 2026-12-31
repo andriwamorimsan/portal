@@ -6,7 +6,7 @@ Site pessoal construído com Next.js para reunir filmes, música, livros, jogos,
 
 - **Início (`/`)** — navegação pelas seções, relógio local, tela de carregamento com visual do Windows XP, vitrine 3D interativa do Kirby, player de música, registro de visitas e links para redes sociais.
 - **Letterboxd (`/letterboxd`)** — atividade recente do perfil configurado, com filmes, pôsteres, avaliações, datas e links para os reviews. Os dados vêm do feed RSS público.
-- **Criador de stories (`/letterboxd/criar`)** — alterna entre reviews do Letterboxd e busca de filmes e séries no TMDB; permite escolher pôsteres, logos de título e fundos do TMDB ou enviar uma imagem, ajustar a composição e exportar a arte em PNG vertical 1080 × 1920. No modo Letterboxd, permite ativar o texto do log abaixo da avaliação; na busca do TMDB, a avaliação é composta manualmente por corações.
+- **Criador de stories (`/letterboxd/criar`)** — alterna entre reviews do Letterboxd e busca de filmes e séries no TMDB; permite escolher pôsteres, logos de título e fundos do TMDB ou enviar uma imagem, ajustar a composição e exportar a arte em PNG vertical 1080 × 1920. No modo Letterboxd, permite ativar o texto do log abaixo da avaliação e escolher sua fonte; na busca do TMDB, a avaliação é composta manualmente por corações.
 - **Playlists (`/spotify`)** — exibe playlists em destaque e, quando a conta do proprietário está conectada, permite navegar pelas playlists atuais e reproduzir a selecionada pelo player incorporado do Spotify.
 - **Livros** — mostra as estantes “já li”, “quero ler” e “parei de ler”, carregadas do Open Library.
 - **Jogos (`/jogos`)** — biblioteca Steam ordenada por tempo de jogo, com horas totais e recentes, conquistas e carregamento progressivo.
