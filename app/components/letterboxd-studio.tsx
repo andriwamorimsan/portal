@@ -5,7 +5,8 @@ import Image from "next/image";
 
 type Entry = { id: string; title: string; link: string; date: string; rating?: string; poster?: string; review?: string };
 type Props = { entries: Entry[]; initialUsername: string };
-type TmdbMovie = { id: number; title: string; year: string; posters: string[]; backdrops: string[] };
+type TmdbImage = { path: string; width: number; height: number };
+type TmdbMovie = { id: number; title: string; year: string; posters: string[]; backdrops: TmdbImage[] };
 const backgrounds = ["#17251d", "#222323", "#5b1f32", "#15364a", "#d5c6a7", "#e5e0d4"];
 
 export default function LetterboxdStudio({ entries: initialEntries, initialUsername }: Props) {
@@ -70,7 +71,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
         ? { ...item, poster: `https://image.tmdb.org/t/p/w500${path}` }
         : item));
     } else if (imagePickerType === "background") {
-      applyBackgroundImage(tmdbImageSource(path, "w780"));
+      applyBackgroundImage(tmdbImageSource(path, "original"));
     }
     setImagePickerType(null);
   }
@@ -290,13 +291,15 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
           : tmdbError ? <p className="lb-image-picker__message lb-image-picker__message--error" role="alert">{tmdbError}</p>
             : tmdbMovies.length ? <div className="lb-image-picker__results">
               {tmdbMovies.map((movie) => {
-                const images = imagePickerType === "poster" ? movie.posters : movie.backdrops;
+                const images = imagePickerType === "poster"
+                  ? movie.posters.map((path) => ({ path, width: 0, height: 0 }))
+                  : movie.backdrops;
                 return <section className="lb-image-picker__movie" key={movie.id}>
                   <h3>{movie.title}{movie.year ? ` · ${movie.year}` : ""}</h3>
                   {images.length ? <div className={`lb-image-picker__grid${imagePickerType === "background" ? " lb-image-picker__grid--background" : ""}`}>
-                    {images.map((path) => <button type="button" className="lb-image-picker__option" key={path} onClick={() => selectTmdbImage(path)} aria-label={`Selecionar imagem de ${movie.title}`}>
-                      <Image src={tmdbImageSource(path, imagePickerType === "poster" ? "w185" : "w342")} alt="" width={imagePickerType === "poster" ? 185 : 342} height={imagePickerType === "poster" ? 278 : 193} unoptimized loading="lazy" />
-                      <span>usar imagem</span>
+                    {images.map((image) => <button type="button" className="lb-image-picker__option" key={image.path} onClick={() => selectTmdbImage(image.path)} aria-label={`Selecionar imagem de ${movie.title}`}>
+                      <Image src={tmdbImageSource(image.path, imagePickerType === "poster" ? "w185" : "w780")} alt="" width={imagePickerType === "poster" ? 185 : 780} height={imagePickerType === "poster" ? 278 : 439} unoptimized loading="lazy" />
+                      <span>{image.width && image.height ? `${image.width} × ${image.height} · usar imagem` : "usar imagem"}</span>
                     </button>)}
                   </div> : <p className="lb-image-picker__empty">Nenhuma imagem encontrada para este filme.</p>}
                 </section>;
@@ -331,7 +334,7 @@ function posterSource(src: string) {
   return `/api/letterboxd/poster?url=${encodeURIComponent(src)}`;
 }
 
-function tmdbImageSource(path: string, size: "w185" | "w342" | "w500" | "w780") {
+function tmdbImageSource(path: string, size: "w185" | "w342" | "w500" | "w780" | "original") {
   const imagePath = path.startsWith("/t/p/") ? path.replace(/^\/t\/p\/(?:w185|w342|w500|w780|original)/, "") : path;
   return `/api/tmdb/image?path=${encodeURIComponent(`/t/p/${size}${imagePath}`)}`;
 }

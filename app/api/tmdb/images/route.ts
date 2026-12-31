@@ -6,7 +6,7 @@ type MovieSearchResult = {
 
 type MovieImagesResult = {
   posters?: Array<{ file_path?: string }>;
-  backdrops?: Array<{ file_path?: string }>;
+  backdrops?: Array<{ file_path?: string; width?: number; height?: number }>;
 };
 
 const imagePathPattern = /^\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i;
@@ -42,7 +42,6 @@ export async function GET(request: Request) {
 
     const movies = await Promise.all(matches.map(async (movie) => {
       const imagesUrl = new URL(`https://api.themoviedb.org/3/movie/${movie.id}/images`);
-      imagesUrl.searchParams.set("include_image_language", "pt,en,null");
       const response = await fetch(imagesUrl, {
         headers: { Authorization: `Bearer ${token}`, accept: "application/json" },
         cache: "no-store",
@@ -55,7 +54,10 @@ export async function GET(request: Request) {
         title: movie.title,
         year: movie.release_date?.slice(0, 4) ?? "",
         posters: (images.posters ?? []).map((image) => image.file_path).filter((path): path is string => Boolean(path && imagePathPattern.test(path))).slice(0, 30),
-        backdrops: (images.backdrops ?? []).map((image) => image.file_path).filter((path): path is string => Boolean(path && imagePathPattern.test(path))).slice(0, 30),
+        backdrops: (images.backdrops ?? [])
+          .filter((image): image is { file_path: string; width?: number; height?: number } => Boolean(image.file_path && imagePathPattern.test(image.file_path)))
+          .sort((a, b) => (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0))
+          .map((image) => ({ path: image.file_path, width: image.width ?? 0, height: image.height ?? 0 })),
       };
     }));
 
