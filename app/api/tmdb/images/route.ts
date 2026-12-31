@@ -1,10 +1,14 @@
-type MovieSearchResult = {
+type MediaSearchResult = {
   id: number;
-  title: string;
+  media_type?: string;
+  title?: string;
+  name?: string;
   release_date?: string;
+  first_air_date?: string;
+  poster_path?: string;
 };
 
-type MovieImagesResult = {
+type MediaImagesResult = {
   posters?: Array<{ file_path?: string }>;
   backdrops?: Array<{ file_path?: string; width?: number; height?: number }>;
   logos?: Array<{ file_path?: string; width?: number; height?: number }>;
@@ -14,7 +18,7 @@ const imagePathPattern = /^\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i;
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("query")?.trim();
-  if (!query) return Response.json({ error: "Digite o título de um filme." }, { status: 400 });
+  if (!query) return Response.json({ error: "Digite o título de um filme ou série." }, { status: 400 });
   if (query.length > 120) return Response.json({ error: "O título é muito longo." }, { status: 400 });
 
   const token = process.env.TMDB_API_READ_ACCESS_TOKEN;
@@ -23,7 +27,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
+    const searchUrl = new URL("https://api.themoviedb.org/3/search/multi");
     searchUrl.searchParams.set("query", query);
     searchUrl.searchParams.set("include_adult", "false");
     searchUrl.searchParams.set("language", "pt-BR");
@@ -33,27 +37,33 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
     if (!searchResponse.ok) {
-      return Response.json({ error: "Não consegui buscar filmes no TMDB." }, { status: 502 });
+      return Response.json({ error: "Não consegui buscar filmes e séries no TMDB." }, { status: 502 });
     }
 
-    const searchResult = await searchResponse.json() as { results?: MovieSearchResult[] };
+    const searchResult = await searchResponse.json() as { results?: MediaSearchResult[] };
     const matches = (searchResult.results ?? [])
-      .filter((movie) => Number.isInteger(movie.id) && movie.title)
+      .filter((media): media is MediaSearchResult & { media_type: "movie" | "tv" } => Number.isInteger(media.id)
+        && (media.media_type === "movie" || media.media_type === "tv")
+        && Boolean(media.title || media.name))
       .slice(0, 5);
 
-    const movies = await Promise.all(matches.map(async (movie) => {
-      const imagesUrl = new URL(`https://api.themoviedb.org/3/movie/${movie.id}/images`);
+    const media = await Promise.all(matches.map(async (item) => {
+      const mediaType = item.media_type;
+      const title = item.title || item.name || "";
+      const imagesUrl = new URL(`https://api.themoviedb.org/3/${mediaType}/${item.id}/images`);
       const response = await fetch(imagesUrl, {
         headers: { Authorization: `Bearer ${token}`, accept: "application/json" },
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Não consegui carregar imagens do TMDB.");
 
-      const images = await response.json() as MovieImagesResult;
+      const images = await response.json() as MediaImagesResult;
       return {
-        id: movie.id,
-        title: movie.title,
-        year: movie.release_date?.slice(0, 4) ?? "",
+        id: item.id,
+        mediaType,
+        title,
+        year: (item.release_date || item.first_air_date)?.slice(0, 4) ?? "",
+        posterPath: item.poster_path && imagePathPattern.test(item.poster_path) ? item.poster_path : undefined,
         posters: (images.posters ?? []).map((image) => image.file_path).filter((path): path is string => Boolean(path && imagePathPattern.test(path))).slice(0, 30),
         backdrops: (images.backdrops ?? [])
           .filter((image): image is { file_path: string; width?: number; height?: number } => Boolean(image.file_path && imagePathPattern.test(image.file_path)))
@@ -66,8 +76,8 @@ export async function GET(request: Request) {
       };
     }));
 
-    return Response.json({ movies });
+    return Response.json({ media });
   } catch {
-    return Response.json({ error: "Não consegui carregar as imagens do TMDB. Tente novamente." }, { status: 502 });
+    return Response.json({ error: "Não consegui carregar os dados do TMDB. Tente novamente." }, { status: 502 });
   }
 }

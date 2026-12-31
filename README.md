@@ -6,7 +6,7 @@ Site pessoal construído com Next.js para reunir filmes, música, livros, jogos,
 
 - **Início (`/`)** — navegação pelas seções, relógio local, tela de carregamento com visual do Windows XP, vitrine 3D interativa do Kirby, player de música, registro de visitas e links para redes sociais.
 - **Letterboxd (`/letterboxd`)** — atividade recente do perfil configurado, com filmes, pôsteres, avaliações, datas e links para os reviews. Os dados vêm do feed RSS público.
-- **Criador de stories (`/letterboxd/criar`)** — seleciona reviews de um feed do Letterboxd, permite carregar outro perfil, escolher pôsteres, logos de título e fundos do TMDB ou enviar uma imagem, ajustar a composição e exportar a arte em PNG vertical 1080 × 1920. A logo selecionada substitui o título em texto na arte.
+- **Criador de stories (`/letterboxd/criar`)** — alterna entre reviews do Letterboxd e busca de filmes e séries no TMDB; permite escolher pôsteres, logos de título e fundos do TMDB ou enviar uma imagem, ajustar a composição e exportar a arte em PNG vertical 1080 × 1920. No modo Letterboxd, permite ativar o texto do log abaixo da avaliação; na busca do TMDB, a avaliação é composta manualmente por corações.
 - **Playlists (`/spotify`)** — exibe playlists em destaque e, quando a conta do proprietário está conectada, permite navegar pelas playlists atuais e reproduzir a selecionada pelo player incorporado do Spotify.
 - **Livros** — mostra as estantes “já li”, “quero ler” e “parei de ler”, carregadas do Open Library.
 - **Jogos (`/jogos`)** — biblioteca Steam ordenada por tempo de jogo, com horas totais e recentes, conquistas e carregamento progressivo.
@@ -35,8 +35,9 @@ O Kirby 3D acompanha o ponteiro, anima ao ser clicado e alterna falas e áudios 
 | --- | --- | --- |
 | `/api/letterboxd/entries?username=...` | GET | Consulta o feed RSS público de um perfil Letterboxd válido |
 | `/api/letterboxd/poster?url=...` | GET | Busca pôsteres do Letterboxd por um proxy restrito a hosts permitidos |
-| `/api/tmdb/images?query=...` | GET | Pesquisa até cinco filmes correspondentes e devolve pôsteres, logos de título e fundos retornados pelo TMDB |
+| `/api/tmdb/images?query=...` | GET | Pesquisa até cinco filmes e séries correspondentes e devolve pôsteres, logos de título e fundos retornados pelo TMDB |
 | `/api/tmdb/image?path=...` | GET | Busca imagens do TMDB por um proxy com tamanhos e caminhos permitidos |
+| `/api/google-fonts` | GET | Lista fontes do Google Fonts; exige `GOOGLE_FONTS_API_KEY` no servidor |
 | `/api/steam/games?offset=...` | GET | Entrega uma página da biblioteca Steam |
 | `/api/spotify/login` | GET | Inicia a autorização OAuth do Spotify |
 | `/api/spotify/callback` | GET | Valida o retorno OAuth e salva o token de atualização |
@@ -78,8 +79,9 @@ Abra `http://localhost:3000`. Os recursos com configuração ausente exibem uma 
 | `SPOTIFY_REDIRECT_URI` | URL de callback cadastrada no aplicativo Spotify; no exemplo, `http://127.0.0.1:3000/api/spotify/callback` |
 | `SPOTIFY_OWNER_ID` | ID da conta Spotify que pode conectar e fornecer as playlists |
 | `TMDB_API_READ_ACCESS_TOKEN` | Token de leitura usado pelo servidor para buscar imagens no TMDB |
+| `GOOGLE_FONTS_API_KEY` | Chave usada no servidor para listar fontes do Google Fonts no editor |
 
-`STEAM_WEB_API_KEY` habilita a biblioteca da Steam. Para playlists dinâmicas, configure as quatro variáveis `SPOTIFY_*`, registre a mesma URL de callback no painel de desenvolvedor do Spotify e conecte a conta proprietária em `/spotify`. Sem a conexão, as playlists em destaque continuam sendo exibidas. O token do TMDB é opcional para o restante do site, mas necessário para buscar imagens no editor de stories.
+`STEAM_WEB_API_KEY` habilita a biblioteca da Steam. Para playlists dinâmicas, configure as quatro variáveis `SPOTIFY_*`, registre a mesma URL de callback no painel de desenvolvedor do Spotify e conecte a conta proprietária em `/spotify`. Sem a conexão, as playlists em destaque continuam sendo exibidas. O token do TMDB é opcional para o restante do site, mas necessário para buscar imagens no editor de stories. `GOOGLE_FONTS_API_KEY` é opcional e habilita a listagem de fontes; a chave fica apenas no servidor.
 
 Visitas e conexão persistente do Spotify dependem de `DATABASE_URL`. O painel de visitas requer `VISITOR_ADMIN_PASSWORD`. Mantenha os segredos em `.env.local` ou nas variáveis do ambiente de deploy e não os publique no repositório.
 
@@ -94,7 +96,7 @@ npm run start  # inicia o build de produção
 
 ## Deploy
 
-O projeto pode ser publicado na Vercel. Cadastre nas configurações do projeto as variáveis necessárias listadas acima — especialmente `DATABASE_URL` para as funcionalidades persistidas — e faça um novo deploy após alterá-las. Cadastre também a URL de produção de `/api/spotify/callback` no aplicativo do Spotify.
+O projeto pode ser publicado na Vercel. Cadastre nas configurações do projeto as variáveis necessárias listadas acima — especialmente `DATABASE_URL` para as funcionalidades persistidas e `GOOGLE_FONTS_API_KEY` para a lista de fontes — e faça um novo deploy após alterá-las. Cadastre também a URL de produção de `/api/spotify/callback` no aplicativo do Spotify.
 
 ## Estrutura principal
 
