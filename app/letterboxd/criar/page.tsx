@@ -31,7 +31,7 @@ export default async function CreateLetterboxdStory() {
   const entries = await getEntries();
   const initialUsername = "andriwamorimsan";
   return <main className="standalone-page letterboxd-studio-page">
-    <Link className="back-link" href="/letterboxd">← voltar para os reviews</Link>
+    <Link className="back-link" href="/">← voltar para os reviews</Link>
     <LetterboxdStudio entries={entries} initialUsername={initialUsername} />
   </main>;
 }
