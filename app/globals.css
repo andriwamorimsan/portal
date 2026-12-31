@@ -1785,7 +1785,11 @@ a:focus-visible {
   .lb-studio__controls > .lb-tool-block:nth-child(2) > .lb-tool-title,
   .lb-studio__controls > .lb-tool-block:nth-child(2) > .lb-background-options,
   .lb-studio__controls > .lb-tool-block:nth-child(2) > .lb-remove-background { order: 2; }
-  .lb-preview-column { position: static; grid-row: auto; order: 3; width: min(75vw, 22rem); }
+  .lb-preview-column { position: static; display: flex; flex-direction: column; grid-row: auto; order: 3; width: min(75vw, 22rem); }
+  .lb-preview-heading { order: 1; }
+  .lb-preview-frame { order: 2; }
+  .lb-preview-layer-controls { order: 3; margin: 0.55rem 0 0; }
+  .lb-preview-hint { order: 4; }
   .lb-studio__controls > .lb-tool-block:nth-child(3) { order: 4; }
   .lb-studio__controls > .lb-tool-block:nth-child(2) > .lb-background-zoom { order: 5; }
   .lb-studio__controls > .lb-tool-block:nth-child(4) { order: 6; }
