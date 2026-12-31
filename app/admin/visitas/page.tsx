@@ -37,7 +37,7 @@ export default function VisitsAdminPage() {
     <main className="visits-admin">
       <a className="back-link" href="/">voltar para a vitrine</a>
       <h1>visitas do site</h1>
-      <p>O registro usa um identificador aleatório do navegador e não coleta IP ou nome.</p>
+      <p>O registro usa um identificador aleatório em cookie por navegador e não armazena IP ou nome.</p>
       <form className="visits-admin__form" onSubmit={loadVisits}>
         <label htmlFor="admin-password">Senha de administração</label>
         <input autoComplete="current-password" id="admin-password" onChange={(event) => setPassword(event.target.value)} type="password" value={password} />
@@ -46,7 +46,7 @@ export default function VisitsAdminPage() {
       {error && <p role="alert" className="visits-admin__error">{error}</p>}
       {summary && (
         <>
-          <p className="visits-admin__summary">{summary.total} visitas únicas por dia · {summary.visitors} endereços distintos</p>
+          <p className="visits-admin__summary">{summary.total} visitas únicas por dia · {summary.visitors} navegadores distintos</p>
           <ol className="visits-admin__list">
             {visits.map((visit, index) => (
               <li key={`${visit.visitorId}-${visit.visitedAt}-${index}`}>

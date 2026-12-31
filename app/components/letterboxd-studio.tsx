@@ -3,10 +3,10 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent } from "react";
 import Image from "next/image";
 
-type Entry = { id: string; title: string; link: string; date: string; rating?: string; poster?: string; review?: string };
-type Props = { entries: Entry[]; initialUsername: string };
 type TmdbImage = { path: string; width: number; height: number };
-type TmdbMovie = { id: number; title: string; year: string; posters: string[]; backdrops: TmdbImage[] };
+type Entry = { id: string; title: string; link: string; date: string; rating?: string; poster?: string; logo?: TmdbImage; review?: string };
+type Props = { entries: Entry[]; initialUsername: string };
+type TmdbMovie = { id: number; title: string; year: string; posters: string[]; backdrops: TmdbImage[]; logos: TmdbImage[] };
 const backgrounds = ["#17251d", "#222323", "#5b1f32", "#15364a", "#d5c6a7", "#e5e0d4"];
 
 export default function LetterboxdStudio({ entries: initialEntries, initialUsername }: Props) {
@@ -26,14 +26,14 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [size, setSize] = useState(66);
   const [exporting, setExporting] = useState(false);
-  const [imagePickerType, setImagePickerType] = useState<"poster" | "background" | null>(null);
+  const [imagePickerType, setImagePickerType] = useState<"poster" | "background" | "logo" | null>(null);
   const [tmdbMovies, setTmdbMovies] = useState<TmdbMovie[]>([]);
   const [tmdbLoading, setTmdbLoading] = useState(false);
   const [tmdbError, setTmdbError] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const entry = entries.find((item) => item.id === selectedId);
 
-  async function openImagePicker(type: "poster" | "background") {
+  async function openImagePicker(type: "poster" | "background" | "logo") {
     if (!entry) return;
     setImagePickerType(type);
     setTmdbMovies([]);
@@ -65,13 +65,17 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
     image.src = imageSrc;
   }
 
-  function selectTmdbImage(path: string) {
+  function selectTmdbImage(image: TmdbImage) {
     if (imagePickerType === "poster") {
       setEntries((currentEntries) => currentEntries.map((item) => item.id === selectedId
-        ? { ...item, poster: `https://image.tmdb.org/t/p/w500${path}` }
+        ? { ...item, poster: `https://image.tmdb.org/t/p/w500${image.path}` }
         : item));
     } else if (imagePickerType === "background") {
-      applyBackgroundImage(tmdbImageSource(path, "original"));
+      applyBackgroundImage(tmdbImageSource(image.path, "original"));
+    } else if (imagePickerType === "logo") {
+      setEntries((currentEntries) => currentEntries.map((item) => item.id === selectedId
+        ? { ...item, logo: image }
+        : item));
     }
     setImagePickerType(null);
   }
@@ -153,8 +157,9 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
       const stage = stageRef.current;
       const posterElement = stage.querySelector<HTMLElement>(".lb-preview-poster-wrap");
       const titleElement = stage.querySelector<HTMLElement>(".lb-preview-card h3");
+      const titleLogoElement = stage.querySelector<HTMLImageElement>(".lb-preview-logo");
       const starsElement = stage.querySelector<HTMLElement>(".lb-preview-stars");
-      if (!posterElement || !titleElement || !starsElement) return;
+      if (!posterElement || (!titleElement && !titleLogoElement) || !starsElement) return;
       const stageRect = stage.getBoundingClientRect();
       const scale = canvas.width / stageRect.width;
       const posterRect = posterElement.getBoundingClientRect();
@@ -179,14 +184,26 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
       } else {
         ctx.fillStyle = "#c9c6bc"; roundedRect(ctx, posterLeft, posterTop, cardWidth, posterHeight, 16 * scale); ctx.fill();
       }
-      const titleRect = titleElement.getBoundingClientRect();
-      const titleStyle = getComputedStyle(titleElement);
-      ctx.fillStyle = titleColor;
-      ctx.font = `900 ${Number.parseFloat(titleStyle.fontSize) * scale}px ${titleStyle.fontFamily}`;
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
-      const titleLineHeight = (Number.parseFloat(titleStyle.lineHeight) || Number.parseFloat(titleStyle.fontSize) * 1.1) * scale;
-      const titleLines = Math.max(1, Math.ceil((titleRect.height * scale) / titleLineHeight));
-      wrapText(ctx, entry.title, (titleRect.left - stageRect.left + titleRect.width / 2) * scale, (titleRect.top - stageRect.top) * scale, titleRect.width * scale, titleLineHeight, titleLines);
+      if (entry.logo && titleLogoElement) {
+        const logo = await loadImage(tmdbImageSource(entry.logo.path, "original"));
+        const logoRect = titleLogoElement.getBoundingClientRect();
+        ctx.drawImage(
+          logo,
+          (logoRect.left - stageRect.left) * scale,
+          (logoRect.top - stageRect.top) * scale,
+          logoRect.width * scale,
+          logoRect.height * scale,
+        );
+      } else if (titleElement) {
+        const titleRect = titleElement.getBoundingClientRect();
+        const titleStyle = getComputedStyle(titleElement);
+        ctx.fillStyle = titleColor;
+        ctx.font = `900 ${Number.parseFloat(titleStyle.fontSize) * scale}px ${titleStyle.fontFamily}`;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        const titleLineHeight = (Number.parseFloat(titleStyle.lineHeight) || Number.parseFloat(titleStyle.fontSize) * 1.1) * scale;
+        const titleLines = Math.max(1, Math.ceil((titleRect.height * scale) / titleLineHeight));
+        wrapText(ctx, entry.title, (titleRect.left - stageRect.left + titleRect.width / 2) * scale, (titleRect.top - stageRect.top) * scale, titleRect.width * scale, titleLineHeight, titleLines);
+      }
       const starsRect = starsElement.getBoundingClientRect();
       const starsStyle = getComputedStyle(starsElement);
       const stars = "★".repeat(Math.max(0, Math.min(5, Math.round(Number(entry.rating) || 0))));
@@ -231,7 +248,11 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
               <span><strong>{item.title}</strong><small>{item.rating ? `★ ${item.rating} / 5` : "Sem nota"}</small></span><b>↗</b>
             </button>) : <p className="lb-studio__empty">Não consegui carregar os reviews agora. Tente novamente mais tarde.</p>}
           </div>
-          {entry && <button type="button" className="lb-image-picker-trigger" onClick={() => void openImagePicker("poster")}>mudar pôster</button>}
+          {entry && <div className="lb-review-image-actions">
+            <button type="button" className="lb-image-picker-trigger" onClick={() => void openImagePicker("poster")}>mudar pôster</button>
+            <button type="button" className="lb-image-picker-trigger" onClick={() => void openImagePicker("logo")}>{entry.logo ? "mudar logo" : "adicionar logo"}</button>
+            {entry.logo && <button type="button" className="lb-image-picker-trigger" onClick={() => setEntries((currentEntries) => currentEntries.map((item) => item.id === selectedId ? { ...item, logo: undefined } : item))}>usar título em texto</button>}
+          </div>}
         </section>
         <section className="lb-tool-block">
           <div className="lb-tool-title"><span>02</span><h2>Fundo</h2></div>
@@ -273,7 +294,9 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
             <div className="lb-preview-poster-wrap">
               {entry.poster ? <Image className="lb-preview-poster" src={posterSource(entry.poster)} alt={`Pôster de ${entry.title}`} width={480} height={720} unoptimized draggable={false} /> : <div className="lb-preview-poster lb-preview-poster--empty">sem pôster</div>}
             </div>
-            <h3 style={{ color: titleColor }}>{entry.title}</h3>
+            {entry.logo
+              ? <Image className="lb-preview-logo" src={tmdbImageSource(entry.logo.path, "original")} alt={`Logo de ${entry.title}`} width={entry.logo.width || 500} height={entry.logo.height || 200} unoptimized draggable={false} />
+              : <h3 style={{ color: titleColor }}>{entry.title}</h3>}
             <div className="lb-preview-stars">{"★".repeat(Math.max(0, Math.min(5, Math.round(Number(entry.rating) || 0))))}</div>
           </div>}
           <span className="lb-preview-guide">9:16</span>
@@ -284,7 +307,7 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
     {imagePickerType && <div className="lb-image-picker-overlay" onKeyDown={(event) => { if (event.key === "Escape") setImagePickerType(null); }} onMouseDown={(event) => { if (event.target === event.currentTarget) setImagePickerType(null); }}>
       <section className="lb-image-picker" role="dialog" aria-modal="true" aria-labelledby="lb-image-picker-title">
         <header className="lb-image-picker__header">
-          <div><span>THE MOVIE DATABASE</span><h2 id="lb-image-picker-title">{imagePickerType === "poster" ? "Escolha um pôster" : "Escolha um fundo"}</h2><p>{entry?.title}</p></div>
+          <div><span>THE MOVIE DATABASE</span><h2 id="lb-image-picker-title">{imagePickerType === "poster" ? "Escolha um pôster" : imagePickerType === "logo" ? "Escolha uma logo" : "Escolha um fundo"}</h2><p>{entry?.title}</p></div>
           <button type="button" autoFocus onClick={() => setImagePickerType(null)} aria-label="Fechar">×</button>
         </header>
         {tmdbLoading ? <p className="lb-image-picker__message">buscando imagens…</p>
@@ -293,12 +316,13 @@ export default function LetterboxdStudio({ entries: initialEntries, initialUsern
               {tmdbMovies.map((movie) => {
                 const images = imagePickerType === "poster"
                   ? movie.posters.map((path) => ({ path, width: 0, height: 0 }))
-                  : movie.backdrops;
+                  : imagePickerType === "logo" ? movie.logos : movie.backdrops;
+                const imageSize = imagePickerType === "poster" ? "w185" : imagePickerType === "logo" ? "w500" : "w780";
                 return <section className="lb-image-picker__movie" key={movie.id}>
                   <h3>{movie.title}{movie.year ? ` · ${movie.year}` : ""}</h3>
-                  {images.length ? <div className={`lb-image-picker__grid${imagePickerType === "background" ? " lb-image-picker__grid--background" : ""}`}>
-                    {images.map((image) => <button type="button" className="lb-image-picker__option" key={image.path} onClick={() => selectTmdbImage(image.path)} aria-label={`Selecionar imagem de ${movie.title}`}>
-                      <Image src={tmdbImageSource(image.path, imagePickerType === "poster" ? "w185" : "w780")} alt="" width={imagePickerType === "poster" ? 185 : 780} height={imagePickerType === "poster" ? 278 : 439} unoptimized loading="lazy" />
+                  {images.length ? <div className={`lb-image-picker__grid${imagePickerType === "background" ? " lb-image-picker__grid--background" : imagePickerType === "logo" ? " lb-image-picker__grid--logo" : ""}`}>
+                    {images.map((image) => <button type="button" className="lb-image-picker__option" key={image.path} onClick={() => selectTmdbImage(image)} aria-label={`Selecionar imagem de ${movie.title}`}>
+                      <Image src={tmdbImageSource(image.path, imageSize)} alt="" width={imagePickerType === "poster" ? 185 : imagePickerType === "logo" ? image.width || 500 : 780} height={imagePickerType === "poster" ? 278 : imagePickerType === "logo" ? image.height || 200 : 439} unoptimized loading="lazy" />
                       <span>{image.width && image.height ? `${image.width} × ${image.height} · usar imagem` : "usar imagem"}</span>
                     </button>)}
                   </div> : <p className="lb-image-picker__empty">Nenhuma imagem encontrada para este filme.</p>}

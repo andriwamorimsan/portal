@@ -1,20 +1,13 @@
 import { cookies } from "next/headers";
-import { createHmac } from "node:crypto";
-import { headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 import { ensureVisitorTable } from "@/app/lib/visitor-db";
 
 export async function POST() {
   try {
     const cookieStore = await cookies();
-    const requestHeaders = await headers();
-    const ip = requestHeaders.get("x-real-ip")?.trim();
-    const hashSecret = process.env.VISITOR_IP_HASH_SECRET;
-    if (!hashSecret) throw new Error("VISITOR_IP_HASH_SECRET não configurada");
-    const visitorId = ip
-      ? createHmac("sha256", hashSecret).update(ip).digest("hex")
-      : cookieStore.get("ponte_visitor")?.value ?? crypto.randomUUID();
-
-    if (!ip && !cookieStore.has("ponte_visitor")) {
+    let visitorId = cookieStore.get("ponte_visitor")?.value;
+    if (!visitorId) {
+      visitorId = randomUUID();
       cookieStore.set("ponte_visitor", visitorId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -25,13 +18,20 @@ export async function POST() {
     }
 
     const sql = await ensureVisitorTable();
-    await sql`INSERT INTO site_visits (visitor_id, visit_date)
+    const inserted = await sql`INSERT INTO site_visits (visitor_id, visit_date)
       VALUES (${visitorId}, (NOW() AT TIME ZONE 'America/Manaus')::date)
-      ON CONFLICT (visitor_id, visit_date) DO NOTHING`;
-    return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+      ON CONFLICT (visitor_id, visit_date) DO NOTHING
+      RETURNING id`;
+    return Response.json(
+      { ok: true, recorded: inserted.length > 0 },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Falha ao registrar visita:", error);
-    return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { ok: false, error: "Não foi possível registrar a visita." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
 
